@@ -1,0 +1,108 @@
+"""
+Remote Parshv Engine Adapter
+Transparently forwards neural synthesis calls to a remote Hugging Face Space.
+Enables running the full platform on Render (512MB RAM free tier) without loading
+the 316MB PyTorch acoustic model into Render memory.
+"""
+
+import os
+import sys
+import io
+import time
+import requests
+import secrets
+
+CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
+OUTPUT_DIR = os.path.join(CURRENT_DIR, "outputs")
+os.makedirs(OUTPUT_DIR, exist_ok=True)
+
+
+class RemoteParshvEngine:
+    def __init__(self, base_url: str):
+        self.base_url = base_url.rstrip("/")
+        self.device = "HUGGINGFACE-CLOUD"
+        self.use_fp16 = True
+        self._cached_voices = None
+        print(f"[+] Remote Parshv Engine connected to Hugging Face Space: {self.base_url}")
+
+    def get_voice_catalog(self) -> list:
+        if self._cached_voices:
+            return self._cached_voices
+
+        try:
+            resp = requests.get(f"{self.base_url}/v1/voices", timeout=10)
+            if resp.ok:
+                data = resp.json()
+                self._cached_voices = data.get("voices", [])
+                return self._cached_voices
+        except Exception:
+            pass
+
+        # Fallback static catalog if remote space is sleeping
+        return [
+            {"speaker_id": "diya", "name": "Diya (दीया)", "persona": "Warm & Conversational", "gender": "Female", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "tara", "name": "Tara (तारा)", "persona": "Corporate Broadcast", "gender": "Female", "language": "en", "sample_rate": 24000},
+            {"speaker_id": "siya", "name": "Siya (सिया)", "persona": "Empathetic Concierge", "gender": "Female", "language": "mr", "sample_rate": 24000},
+            {"speaker_id": "anvi", "name": "Anvi (अन्वी)", "persona": "Melodic Storyteller", "gender": "Female", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "karan", "name": "Karan (करण)", "persona": "Warm Storyteller", "gender": "Male", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "daksh", "name": "Daksh (दक्ष)", "persona": "Punchy Commercial", "gender": "Male", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "reyansh", "name": "Reyansh (रेयांश)", "persona": "Executive Leader", "gender": "Male", "language": "en", "sample_rate": 24000},
+        ]
+
+    def synthesize_to_file(self, text: str, voice: str = "diya", lang: str = None, speed: float = 1.0, emotion: str = None) -> dict:
+        t0 = time.perf_counter()
+        payload = {
+            "text": text,
+            "voice": voice,
+            "language": lang,
+            "speed": speed,
+            "emotion": emotion
+        }
+
+        resp = requests.post(f"{self.base_url}/v1/synthesize", json=payload, timeout=60)
+        if not resp.ok:
+            raise RuntimeError(f"Remote inference failed with status {resp.status_code}: {resp.text}")
+
+        total_time_ms = int((time.perf_counter() - t0) * 1000)
+        lat_header = resp.headers.get("X-Inference-Latency-Ms")
+        latency_ms = int(lat_header) if lat_header and lat_header.isdigit() else total_time_ms
+
+        dur_header = resp.headers.get("X-Audio-Duration")
+        duration_sec = float(dur_header) if dur_header else 3.5
+
+        rtf_header = resp.headers.get("X-Real-Time-Factor", "1.2x").replace("x", "")
+        try:
+            rtf_val = float(rtf_header)
+        except Exception:
+            rtf_val = round((total_time_ms / 1000.0) / max(0.1, duration_sec), 2)
+
+        file_id = f"speech_{int(time.time())}_{secrets.token_hex(4)}.wav"
+        out_path = os.path.join(OUTPUT_DIR, file_id)
+
+        with open(out_path, "wb") as f:
+            f.write(resp.content)
+
+        return {
+            "output_path": out_path,
+            "latency_ms": latency_ms,
+            "duration_seconds": duration_sec,
+            "rtf": rtf_val,
+            "voice_id": resp.headers.get("X-Voice-Id", voice)
+        }
+
+    def synthesize_stream(self, text: str, voice: str = "diya", lang: str = None, speed: float = 1.0, emotion: str = None):
+        payload = {
+            "text": text,
+            "voice": voice,
+            "language": lang,
+            "speed": speed,
+            "emotion": emotion
+        }
+
+        with requests.post(f"{self.base_url}/v1/stream", json=payload, stream=True, timeout=60) as resp:
+            if not resp.ok:
+                raise RuntimeError(f"Remote stream failed with status {resp.status_code}: {resp.text}")
+
+            for chunk in resp.iter_content(chunk_size=4096):
+                if chunk:
+                    yield chunk

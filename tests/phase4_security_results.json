@@ -1,0 +1,44 @@
+[
+  {
+    "id": "SEC-01",
+    "name": "Server-Side Quota Enforcement",
+    "verdict": "PASS",
+    "evidence": "Credits verified and decremented strictly on server (25000 -> 24993). Client header ignored."
+  },
+  {
+    "id": "SEC-02",
+    "name": "Path Traversal on Static Samples",
+    "verdict": "PASS",
+    "evidence": "HTTP 404 - Path traversal ../../ blocked by StaticFiles mount"
+  },
+  {
+    "id": "SEC-03",
+    "name": "Path Traversal on Audio Transcription",
+    "verdict": "PASS",
+    "evidence": "HTTP 400 - Blocked invalid file trajectory"
+  },
+  {
+    "id": "SEC-04",
+    "name": "CORS Configuration Audit",
+    "verdict": "PASS",
+    "evidence": "Origin: None, Creds: None"
+  },
+  {
+    "id": "SEC-05",
+    "name": "OWASP Security Response Headers",
+    "verdict": "PASS",
+    "evidence": "All standard security headers present"
+  },
+  {
+    "id": "SEC-06",
+    "name": "Public Swagger /docs Exposure",
+    "verdict": "PASS",
+    "evidence": "Docs protected with HTTP 401"
+  },
+  {
+    "id": "SEC-07",
+    "name": "Unauthenticated Admin Endpoints",
+    "verdict": "PASS",
+    "evidence": "Admin endpoints strictly reject unauthenticated clients"
+  }
+]

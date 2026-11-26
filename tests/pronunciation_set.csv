@@ -1,0 +1,336 @@
+id,lang,category,text,expected_spoken_form
+TEST_0001,hi,hindi_common,"नमस्ते, आप कैसे हैं?",namaste aap kaise hain
+TEST_0002,hi,hindi_common,यह पुस्तक बहुत अच्छी है।,yah pustak bahut achhi hai
+TEST_0003,hi,hindi_common,आज का मौसम बहुत सुहाना है।,aaj ka mausam bahut suhana hai
+TEST_0004,hi,hindi_common,मुझे पानी पीना है।,mujhe paani peena hai
+TEST_0005,hi,hindi_common,हम सब मिलकर काम करेंगे।,ham sab milkar kaam karenge
+TEST_0006,hi,hindi_common,समय बहुत कीमती होता है।,samay bahut keemti hota hai
+TEST_0007,hi,hindi_common,विद्यार्थी कक्षा में पढ़ाई कर रहे हैं।,vidyarthi kaksha mein padhai kar rahe hain
+TEST_0008,hi,hindi_common,सड़क पर सावधानी से चलना चाहिए।,sadak par saavdhani se chalna chahiye
+TEST_0009,hi,hindi_common,पेड़ों से हमें ताजी हवा मिलती है।,pedon se hamein taaji hawa milti hai
+TEST_0010,hi,hindi_common,आज विद्यालय में छुट्टी है।,aaj vidyalay mein chhutti hai
+TEST_0011,hi,hindi_common,खाना बहुत स्वादिष्ट बना है।,khana bahut swadisht bana hai
+TEST_0012,hi,hindi_common,सूरज पूरब दिशा से उगता है।,sooraj poorab disha se ugta hai
+TEST_0013,hi,hindi_common,बच्चे मैदान में खेल रहे हैं।,bachhe maidan mein khel rahe hain
+TEST_0014,hi,hindi_common,ईमानदारी सबसे अच्छी नीति है।,imaandari sabse achhi neeti hai
+TEST_0015,hi,hindi_common,क्या आप मेरी सहायता कर सकते हैं?,kya aap meri sahayata kar sakte hain
+TEST_0016,hi,hindi_common,भारत एक विशाल और सुंदर देश है।,bharat ek vishaal aur sundar desh hai
+TEST_0017,hi,hindi_common,रेलगाड़ी समय पर स्टेशन पहुंची।,railgaadi samay par station pahunchi
+TEST_0018,hi,hindi_common,स्वास्थ्य ही सबसे बड़ा धन है।,swasthya hi sabse bada dhan hai
+TEST_0019,hi,hindi_common,कल हम सब बाजार घूमने जाएंगे।,kal ham sab baajaar ghoomne jaenge
+TEST_0020,hi,hindi_common,सफलता के लिए कठिन परिश्रम आवश्यक है।,safalta ke liye kathin parishram aavashyak hai
+TEST_0021,hi,schwa_sensitive,करवट,karvat
+TEST_0022,hi,schwa_sensitive,समझना,samajhna
+TEST_0023,hi,schwa_sensitive,सरकार,sarkar
+TEST_0024,hi,schwa_sensitive,भारत,bharat
+TEST_0025,hi,schwa_sensitive,दरवाजा,darwaza
+TEST_0026,hi,schwa_sensitive,बचपन,bachpan
+TEST_0027,hi,schwa_sensitive,मतलब,matlab
+TEST_0028,hi,schwa_sensitive,चमकदार,chamakdaar
+TEST_0029,hi,schwa_sensitive,कसरत,kasrat
+TEST_0030,hi,schwa_sensitive,हलचल,halchal
+TEST_0031,hi,schwa_sensitive,अजगर,ajgar
+TEST_0032,hi,schwa_sensitive,शरबत,sharbat
+TEST_0033,hi,schwa_sensitive,बरगद,bargad
+TEST_0034,hi,schwa_sensitive,दमकल,damkal
+TEST_0035,hi,schwa_sensitive,अटकल,atkal
+TEST_0036,hi,schwa_sensitive,करतब,kartab
+TEST_0037,hi,schwa_sensitive,झटपट,jhatpat
+TEST_0038,hi,schwa_sensitive,सरपट,sarpat
+TEST_0039,hi,schwa_sensitive,परवल,parwal
+TEST_0040,hi,schwa_sensitive,मरहम,marham
+TEST_0041,hi,nukta_words,ज़िंदगी बहुत खूबसूरत है।,zindagi bahut khoobsurat hai
+TEST_0042,hi,nukta_words,कृपया अपना फ़ोन नंबर बताएं।,kripya apna phone number bataein
+TEST_0043,hi,nukta_words,यह हमारे लिए बहुत ख़ास दिन है।,yah hamare liye bahut khaas din hai
+TEST_0044,hi,nukta_words,अदालत में उसने सच बोला।,adaalat mein usne sach bola
+TEST_0045,hi,nukta_words,ग़रीबों की सहायता करना धर्म है।,gareebon ki sahayata karna dharm hai
+TEST_0046,hi,nukta_words,यह एक बहुत बड़ा फ़ैसला था।,yah ek bahut bada faisla tha
+TEST_0047,hi,nukta_words,बाज़ार में बहुत भीड़ थी।,bazaar mein bahut bheed thi
+TEST_0048,hi,nukta_words,हर काम को सलीक़े से करना चाहिए।,har kaam ko saleeqe se karna chahiye
+TEST_0049,hi,nukta_words,हवा में बहुत ताज़गी है।,hawa mein bahut taazgi hai
+TEST_0050,hi,nukta_words,उसकी आवाज़ बहुत सुरीली है।,uski aawaaz bahut sureeli hai
+TEST_0051,hi,nukta_words,क़ानून का पालन करना आवश्यक है।,qanoon ka paalan karna aavashyak hai
+TEST_0052,hi,nukta_words,यह काग़ज़ बहुत महत्वपूर्ण है।,yah kaagaz bahut mahatvapoorna hai
+TEST_0053,hi,nukta_words,वक़्त किसी का इंतज़ार नहीं करता।,waqt kisi ka intezaar nahi karta
+TEST_0054,hi,nukta_words,हमें अपने फ़र्ज़ को निभाना चाहिए।,hamein apne farz ko nibhana chahiye
+TEST_0055,hi,nukta_words,साफ़ पानी स्वास्थ्य के लिए अच्छा है।,saaf paani swasthya ke liye achha hai
+TEST_0056,hi,nukta_words,ज़रूरत के समय दोस्त काम आते हैं।,zaroorat ke samay dost kaam aate hain
+TEST_0057,hi,nukta_words,तारीफ़ सुनना सबको पसंद होता है।,taareef sunna sabko pasand hota hai
+TEST_0058,hi,nukta_words,उसका इरादा बहुत नेक था।,uska iraada bahut nek tha
+TEST_0059,hi,nukta_words,क़ीमत बहुत अधिक नहीं थी।,qeemat bahut adhik nahi thi
+TEST_0060,hi,nukta_words,नुक़सान से बचने के उपाय करें।,nuqsaan se bachne ke upaay karein
+TEST_0061,hi,conjuncts,ज्ञान ही सच्ची शक्ति है।,gyaan hi sachhi shakti hai
+TEST_0062,hi,conjuncts,क्षत्रिय कुल का गौरव बड़ा था।,kshatriya kul ka gaurav bada tha
+TEST_0063,hi,conjuncts,श्रीमान वर्मा जी पधारे हैं।,shreeman verma ji padhaare hain
+TEST_0064,hi,conjuncts,विज्ञान ने जीवन आसान बना दिया।,vigyaan ne jeevan aasaan bana diya
+TEST_0065,hi,conjuncts,अध्यापक ने कठिन प्रश्न पूछा।,adhyapak ne kathin prashna poochha
+TEST_0066,hi,conjuncts,प्रकृति का सौंदर्य अद्भुत है।,prakriti ka saundarya adbhut hai
+TEST_0067,hi,conjuncts,विद्यार्थियों ने प्रतिज्ञा ली।,vidyarthiyon ne pratigya li
+TEST_0068,hi,conjuncts,ईश्वर की सृष्टि अत्यंत विचित्र है।,ishwar ki srishti atyant vichitra hai
+TEST_0069,hi,conjuncts,सच्चे मित्र सदा साथ देते हैं।,sachhe mitra sada saath dete hain
+TEST_0070,hi,conjuncts,राष्ट्र की रक्षा करना हमारा कर्तव्य है।,rashtra ki raksha karna hamara kartavya hai
+TEST_0071,hi,conjuncts,आश्चर्य की कोई सीमा नहीं रही।,aashcharya ki koi seema nahi rahi
+TEST_0072,hi,conjuncts,उत्कृष्ट कार्य के लिए पुरस्कार मिला।,utkrisht kaarya ke liye puraskaar mila
+TEST_0073,hi,conjuncts,दृष्टिकोण सकारात्मक होना चाहिए।,drishtikon sakaratmak hona chahiye
+TEST_0074,hi,conjuncts,शुद्ध उच्चारण भाषा की आत्मा है।,shuddh uchharan bhasha ki aatma hai
+TEST_0075,hi,conjuncts,प्रसन्नता मन की एक अवस्था है।,prasannata man ki ek avastha hai
+TEST_0076,hi,conjuncts,श्रमिकों ने नया पुल तैयार किया।,shramikon ne naya pul taiyaar kiya
+TEST_0077,hi,conjuncts,प्रतिभा किसी की मोहताज नहीं होती।,pratibha kisi ki mohtaaj nahi hoti
+TEST_0078,hi,conjuncts,अग्नि की लपटें गगन चूम रही थीं।,agni ki laptein gagan choom rahi theen
+TEST_0079,hi,conjuncts,ब्रह्मांड के रहस्य अनंत हैं।,brahmaand ke rahasya anant hain
+TEST_0080,hi,conjuncts,स्वास्थ्य संवर्धन के नियम जानिए।,swasthya samvardhan ke niyam jaaniye
+TEST_0081,hi,anusvara_chandrabindu,संबंध,sambandh
+TEST_0082,hi,anusvara_chandrabindu,गंगा,ganga
+TEST_0083,hi,anusvara_chandrabindu,हम सब भारतीय हैं।,ham sab bharatiya hain
+TEST_0084,hi,anusvara_chandrabindu,कक्षा में शांति बनाए रखें।,kaksha mein shaanti banae rakhein
+TEST_0085,hi,anusvara_chandrabindu,चंचल मन को एकाग्र करना कठिन है।,chanchal man ko ekaagra karna kathin hai
+TEST_0086,hi,anusvara_chandrabindu,घंटा बजते ही प्रार्थना शुरू हुई।,ghanta bajte hi praarthana shuru hui
+TEST_0087,hi,anusvara_chandrabindu,दंत मंजन दांतों को साफ रखता है।,dant manjan daanton ko saaf rakhta hai
+TEST_0088,hi,anusvara_chandrabindu,चांदनी रात में आकाश सुंदर दिखता है।,chandani raat mein aakaash sundar dikhta hai
+TEST_0089,hi,anusvara_chandrabindu,आंखों की सुरक्षा बहुत जरूरी है।,aankhon ki suraksha bahut zaroori hai
+TEST_0090,hi,anusvara_chandrabindu,गांव का जीवन शांत और सरल होता है।,gaon ka jeevan shaant aur saral hota hai
+TEST_0091,hi,anusvara_chandrabindu,पतंग हवा में ऊंची उड़ रही है।,patang hawa mein oonchi ud rahi hai
+TEST_0092,hi,anusvara_chandrabindu,जंगल में अनेक जंगली जानवर रहते हैं।,jangal mein anek jangali jaanwar rahte hain
+TEST_0093,hi,anusvara_chandrabindu,मंगलवार को मंदिर में भीड़ होती है।,mangalwaar ko mandir mein bheed hoti hai
+TEST_0094,hi,anusvara_chandrabindu,संसार में भलाई का फल मीठा होता है।,sansaar mein bhalai ka phal meetha hota hai
+TEST_0095,hi,anusvara_chandrabindu,हंसते मुस्कुराते रहना चाहिए।,hanste muskuraate rahna chahiye
+TEST_0096,hi,anusvara_chandrabindu,बूंद बूंद से घड़ा भरता है।,boond boond se ghada bharta hai
+TEST_0097,hi,anusvara_chandrabindu,मंदिर का घंटा दूर तक सुनाई दिया।,mandir ka ghanta door tak sunai diya
+TEST_0098,hi,anusvara_chandrabindu,अंधकार को दूर भगाना है।,andhkaar ko door bhagana hai
+TEST_0099,hi,anusvara_chandrabindu,संतोष परम सुख का साधन है।,santosh param sukh ka saadhan hai
+TEST_0100,hi,anusvara_chandrabindu,पंख फैलाकर मोर नाचने लगा।,pankh phailakar mor naachne laga
+TEST_0101,hi,retroflex_flaps,लड़का मैदान में दौड़ रहा है।,ladka maidan mein daud raha hai
+TEST_0102,hi,retroflex_flaps,पेड़ पर मीठे फल लगे हैं।,ped par meethe phal lage hain
+TEST_0103,hi,retroflex_flaps,गाड़ी सड़क पर तेजी से चली।,gaadi sadak par teji se chali
+TEST_0104,hi,retroflex_flaps,सीढ़ी पर संभल कर चढ़ें।,seedhi par sambhal kar chadhein
+TEST_0105,hi,retroflex_flaps,पहाड़ की चोटी बर्फ से ढकी है।,pahaad ki choti barf se dhaki hai
+TEST_0106,hi,retroflex_flaps,कौआ पेड़ की डाल पर बैठा है।,kauwa ped ki daal par baitha hai
+TEST_0107,hi,retroflex_flaps,घोड़ा बहुत तेज दौड़ता है।,ghoda bahut tej daudta hai
+TEST_0108,hi,retroflex_flaps,कपड़ा साफ और सुथरा है।,kapda saaf aur suthra hai
+TEST_0109,hi,retroflex_flaps,बुढ़ापा जीवन की अंतिम अवस्था है।,budhapa jeevan ki antim avastha hai
+TEST_0110,hi,retroflex_flaps,खिड़की से ठंडी हवा आ रही है।,khidki se thandi hawa aa rahi hai
+TEST_0111,hi,retroflex_flaps,चिड़िया घोंसला बना रही है।,chidiya ghosla bana rahi hai
+TEST_0112,hi,retroflex_flaps,लकड़ी से सुंदर मेज बनी है।,lakdi se sundar mej bani hai
+TEST_0113,hi,retroflex_flaps,घड़े का पानी बहुत ठंडा है।,ghade ka paani bahut thanda hai
+TEST_0114,hi,retroflex_flaps,सड़क के दोनों ओर पेड़ लगे हैं।,sadak ke dono or ped lage hain
+TEST_0115,hi,retroflex_flaps,लड़की ने मधुर गीत गाया।,ladki ne madhur geet gaaya
+TEST_0116,hi,retroflex_flaps,झोपड़ी नदी के किनारे स्थित है।,jhopdi nadi ke kinaare sthit hai
+TEST_0117,hi,retroflex_flaps,भेड़ ऊन प्रदान करती है।,bhed oon pradaan karti hai
+TEST_0118,hi,retroflex_flaps,अंगूठी में जड़ा हीरा चमक रहा है।,angoothi mein jada heera chamak raha hai
+TEST_0119,hi,retroflex_flaps,कढ़ाई में स्वादिष्ट सब्जी पक रही है।,kadhai mein swadisht sabji pak rahi hai
+TEST_0120,hi,retroflex_flaps,बढ़िया काम करने पर शाबाशी मिली।,badhiya kaam karne par shabaashi mili
+TEST_0121,mr,marathi_rules,महाराष्ट्राची भूमी संतांची भूमी आहे.,maharashtrachi bhoomi santanchi bhoomi aahe
+TEST_0122,mr,marathi_rules,शाळेत आज बालदिन साजरा केला गेला.,shaalet aaj baaldin saajra kela gela
+TEST_0123,mr,marathi_rules,सकाळचा कोवळा ऊन आरोग्यासाठी चांगला असतो.,sakaalcha kovla oon aarogyasaathi changla asto
+TEST_0124,mr,marathi_rules,आईने बाळसाठी गोड लाडू बनवले.,aaine baalsaathi god laadoo banavle
+TEST_0125,mr,marathi_rules,आभाळात काळे ढग दाटून आले आहेत.,aabhaalaat kaale dhag daatoon aale aahet
+TEST_0126,mr,marathi_rules,नदीच्या काठावर लहान मुले खेळत आहेत.,nadeechya kaathaavar lahan mule khelat aahet
+TEST_0127,mr,marathi_rules,मराठी भाषा अतिशय गोड आणि समृद्ध आहे.,marathi bhasha atishay god aani samruddh aahe
+TEST_0128,mr,marathi_rules,झाडाची हिरवी पाने वाऱ्याने डोलत आहेत.,jhaadaachi hirvi paane vaaryaane dolat aahet
+TEST_0129,mr,marathi_rules,आमच्या गावात सुंदर मंदिर आहे.,aamchya gaavaat sundar mandir aahe
+TEST_0130,mr,marathi_rules,शेतकरी शेतात दिवसरात्र कष्ट करतो.,shetkari shetaat divasraatra kashta karto
+TEST_0131,mr,marathi_rules,पुस्तके ही मानवाची खरी मित्र असतात.,pustake hi maanvaachi khari mitra astaata
+TEST_0132,mr,marathi_rules,सांजवेळ झाली की पाखरे घरट्याकडे परततात.,saanjvel jhaali ki paakhare gharatyakade partataat
+TEST_0133,mr,marathi_rules,छत्रपती शिवाजी महाराज आमचे आराध्य दैवत आहेत.,chhatrapati shivaji maharaj aamche aaraadhya daivat aahet
+TEST_0134,mr,marathi_rules,पाऊस पडल्यामुळे शेती बहरून आली आहे.,paaoos padlyaamule sheti baharoon aali aahe
+TEST_0135,mr,marathi_rules,ज्ञान हीच खरी संपत्ती आहे.,gyaan heech khari sampatti aahe
+TEST_0136,mr,marathi_rules,कष्टाशिवाय फळ मिळत नाही.,kashtaashivaay phal milat naahi
+TEST_0137,mr,marathi_rules,आजीने नातवंडांना छान गोष्ट सांगितली.,aajeene naatvandaanna chhaan goshta saangitli
+TEST_0138,mr,marathi_rules,गुढीपाडवा हा महाराष्ट्राचा मोठा सण आहे.,gudheepaadva ha maharashtracha motha san aahe
+TEST_0139,mr,marathi_rules,वाचनाने माणसाचे व्यक्तिमत्त्व घडते.,vaachnaane maansaache vyaktimattva ghadte
+TEST_0140,mr,marathi_rules,सत्याचा मार्ग नेहमी कठीण असतो पण विजय सत्याचाच होतो.,satyacha maarg nehmi katheen asto pan vijay satyachach hoto
+TEST_0141,en,indian_english,Please revert back to me at the earliest.,please revert back to me at the earliest
+TEST_0142,en,indian_english,I am doing my work since morning.,i am doing my work since morning
+TEST_0143,en,indian_english,Let us pre-pone the meeting to tomorrow 10 AM.,let us prepone the meeting to tomorrow ten am
+TEST_0144,en,indian_english,He is having two brothers and one sister.,he is having two brothers and one sister
+TEST_0145,en,indian_english,Kindly do the needful at your convenience.,kindly do the needful at your convenience
+TEST_0146,en,indian_english,Today morning itself I sent you the email.,today morning itself i sent you the email
+TEST_0147,en,indian_english,What is your good name please?,what is your good name please
+TEST_0148,en,indian_english,He passed out from IIT Bombay last year.,he passed out from iit bombay last year
+TEST_0149,en,indian_english,We will discuss about this matter in the evening.,we will discuss about this matter in the evening
+TEST_0150,en,indian_english,Please tell me the exact location where you put up.,please tell me the exact location where you put up
+TEST_0151,en,indian_english,The weather is too good in Bengaluru today.,the weather is too good in bengaluru today
+TEST_0152,en,indian_english,Are you coming for the lunch or not?,are you coming for the lunch or not
+TEST_0153,en,indian_english,"I will do one thing, I will ping you on WhatsApp.",i will do one thing i will ping you on whatsapp
+TEST_0154,en,indian_english,She is staying in a rented flat nearby.,she is staying in a rented flat nearby
+TEST_0155,en,indian_english,He belongs to a very reputed business family.,he belongs to a very reputed business family
+TEST_0156,en,indian_english,The project deadline is coming very near.,the project deadline is coming very near
+TEST_0157,en,indian_english,Can you give me a miss call once you reach?,can you give me a missed call once you reach
+TEST_0158,en,indian_english,"Let us make a movement now, it is getting late.",let us make a movement now it is getting late
+TEST_0159,en,indian_english,He is out of station for the next few days.,he is out of station for the next few days
+TEST_0160,en,indian_english,We are organizing a grand function this weekend.,we are organizing a grand function this weekend
+TEST_0161,hi,numbers_currency,"इस उत्पाद का मूल्य ₹1,499 है।",is utpaad ka moolya ek hajaar char sau ninyanwe rupaye hai
+TEST_0162,hi,numbers_currency,"कंपनी का कुल निवेश ₹50,00,000 तक पहुंच गया।",company ka kul nivesh pachaas lakh rupaye tak pahunch gaya
+TEST_0163,hi,numbers_currency,हमारा सिस्टम 99.8% अपटाइम प्रदान करता है।,hamara system ninyanwe point aath pratishat uptime pradaan karta hai
+TEST_0164,hi,numbers_currency,खाते में केवल ₹250.50 शेष हैं।,khaate mein keval do sau pachaas rupaye pachaas paise shesh hain
+TEST_0165,hi,numbers_currency,गाड़ी की गति 120 किमी प्रति घंटा थी।,gaadi ki gati ek sau bees kilometer prati ghanta thi
+TEST_0166,hi,numbers_currency,"इस वर्ष कुल 4,500 छात्रों ने दाखिला लिया।",is varsh kul char hajaar paanch sau chhatron ne dakhila liya
+TEST_0167,hi,numbers_currency,बैंक ने 8.75% की ब्याज दर तय की।,bank ne aath point saat paanch pratishat ki byaaj dar tay ki
+TEST_0168,hi,numbers_currency,"लैपटॉप की कीमत ₹45,999 निर्धारित की गई।",laptop ki keemat paitalees hajaar nau sau ninyanwe rupaye nirdharit ki gayi
+TEST_0169,hi,numbers_currency,"प्रतियोगिता में 10,000 से अधिक लोगों ने भाग लिया।",pratiyogita mein das hajaar se adhik logon ne bhaag liya
+TEST_0170,hi,numbers_currency,तापमान 42.5 डिग्री सेल्सियस तक बढ़ गया।,taapmaan bayalees point paanch degree celsius tak badh gaya
+TEST_0171,hi,numbers_currency,सड़क की कुल लंबाई 350 किलोमीटर है।,sadak ki kul lambai teen sau pachaas kilometer hai
+TEST_0172,hi,numbers_currency,"स्टॉक मार्केट में 1,250 अंकों का उछाल देखा गया।",stock market mein ek hajaar do sau pachaas ankon ka uchhaal dekha gaya
+TEST_0173,hi,numbers_currency,"हवाई टिकट का किराया ₹6,800 है।",hawai ticket ka kiraya chheh hajaar aath sau rupaye hai
+TEST_0174,hi,numbers_currency,"इस योजना से 25,00,000 परिवारों को लाभ मिलेगा।",is yojana se pachhees lakh parivaron ko laabh milega
+TEST_0175,hi,numbers_currency,दूध की कीमत ₹60 प्रति लीटर हो गई।,doodh ki keemat saath rupaye prati liter ho gayi
+TEST_0176,hi,numbers_currency,मीटर का माप 15.75 सेंटीमीटर निकला।,meter ka maap pandrah point saat paanch centimeter nikla
+TEST_0177,hi,numbers_currency,दुकानदार ने मुझे ₹75 का डिस्काउंट दिया।,dukaandar ne mujhe pachhattar rupaye ka discount diya
+TEST_0178,hi,numbers_currency,परीक्षा में 85.6% अंक प्राप्त हुए।,pariksha mein pachhasee point chheh pratishat ank praapt hue
+TEST_0179,hi,numbers_currency,"विद्युत बिल ₹1,850 आया है।",vidyut bill ek hajaar aath sau pachaas rupaye aaya hai
+TEST_0180,hi,numbers_currency,गोदाम में 500 बोरी अनाज रखा है।,godaam mein paanch sau bori anaaj rakha hai
+TEST_0181,hi,phones_otps,सत्यापन के लिए आपका ओटीपी 482910 है।,satyaapan ke liye aapka otp chaar aath do nau ek shunya hai
+TEST_0182,hi,phones_otps,लॉगिन करने के लिए कोड 739152 दर्ज करें।,login karne ke liye code saat teen nau ek paanch do darj karein
+TEST_0183,hi,phones_otps,कस्टमर केयर नंबर 9820123456 पर संपर्क करें।,customer care number nau aath do shunya ek do teen chaar paanch chheh par sampark karein
+TEST_0184,hi,phones_otps,आपका गुप्त पिन 1084 किसी से साझा न करें।,aapka gupt pin ek shunya aath chaar kisi se saajha na karein
+TEST_0185,hi,phones_otps,हेल्पलाइन नंबर 1800112233 डायल करें।,helpline number ek aath shunya shunya ek ek do do teen teen dial karein
+TEST_0186,hi,phones_otps,लेनदेन पूरा करने के लिए ओटीपी 902143 उपयोग करें।,len-den poora karne ke liye otp nau shunya do ek chaar teen upyog karein
+TEST_0187,hi,phones_otps,रजिस्ट्रेशन कोड 554321 सफलतापूर्वक भेजा गया।,registration code paanch paanch chaar teen do ek safaltaapoorvak bheja gaya
+TEST_0188,hi,phones_otps,खाता सुरक्षा हेतु अस्थायी कोड 817290 दर्ज करें।,khaata suraksha hetu asthayi code aath ek saat do nau shunya darj karein
+TEST_0189,hi,phones_otps,संपर्क सूत्र: 919876543210 पर कॉल करें।,sampark sootra nau ek nau aath saat chheh paanch chaar teen do ek shunya par call karein
+TEST_0190,hi,phones_otps,कार्ड एक्टिवेशन कोड 620194 है।,card activation code chheh do shunya ek nau chaar hai
+TEST_0191,hi,phones_otps,पासवर्ड रीसेट करने के लिए 314159 दर्ज करें।,password reset karne ke liye teen ek chaar ek paanch nau darj karein
+TEST_0192,hi,phones_otps,टोल फ्री नंबर 1912 पर विद्युत शिकायत दर्ज करें।,toll free number ek nau ek do par vidyut shikayat darj karein
+TEST_0193,hi,phones_otps,ईमेल सत्यापन पिन 890123 प्रविष्ट करें।,email satyaapan pin aath nau shunya ek do teen pravisht karein
+TEST_0194,hi,phones_otps,आपका मोबाइल सत्यापन कोड 456789 है।,aapka mobile satyaapan code chaar paanch chheh saat aath nau hai
+TEST_0195,hi,phones_otps,बैंक शाखा का फ़ोन 02224567890 है।,bank shakha ka phone shunya do do do chaar paanch chheh saat aath nau shunya hai
+TEST_0196,hi,phones_otps,सुरक्षित कोड 771829 का प्रयोग करें।,surakshit code saat saat ek aath do nau ka prayog karein
+TEST_0197,hi,phones_otps,ऑर्डर डिलीवरी हेतु डिलीवरी एजेंट को कोड 2049 बताएं।,order delivery hetu delivery agent ko code do shunya chaar nau bataein
+TEST_0198,hi,phones_otps,अंतिम 4 अंक 9182 हैं।,antim chaar ank nau ek aath do hain
+TEST_0199,hi,phones_otps,आपातकालीन नंबर 112 डायल करें।,aapatkaaleen number ek ek do dial karein
+TEST_0200,hi,phones_otps,पुष्टिकरण कोड 639841 प्राप्त हुआ है।,pushtikaran code chheh teen nau aath chaar ek praapt hua hai
+TEST_0201,hi,dates_times,बैठक 15 अगस्त 2026 को सुबह 10:30 बजे होगी।,baithak pandrah august do hajaar chhabbees ko subah das tees baje hogi
+TEST_0202,hi,dates_times,ट्रेन शाम 06:45 बजे प्लेटफार्म संख्या 3 पर आएगी।,train shaam chheh paintaalees baje platform sankhya teen par aaegi
+TEST_0203,hi,dates_times,प्रतियोगिता 26 जनवरी 2027 को आयोजित होगी।,pratiyogita chhabbees january do hajaar sattaees ko aayojit hogi
+TEST_0204,hi,dates_times,कार्यालय का समय सुबह 9:00 बजे से शाम 5:30 बजे तक है।,karyalay ka samay subah nau baje se shaam paanch tees baje tak hai
+TEST_0205,hi,dates_times,उनका जन्म 2 अक्टूबर 1995 को हुआ था।,unka janm do october unnees sau pachaanwe ko hua tha
+TEST_0206,hi,dates_times,डॉक्टर का अपॉइंटमेंट कल दोपहर 02:15 बजे है।,doctor ka appointment kal dopahar do pandrah baje hai
+TEST_0207,hi,dates_times,वित्तीय वर्ष 31 मार्च 2026 को समाप्त होगा।,vittiya varsh ikattees march do hajaar chhabbees ko samaapt hoga
+TEST_0208,hi,dates_times,फ्लाइट रात 11:50 बजे उड़ान भरेगी।,flight raat gyarah pachaas baje udaan bharegi
+TEST_0209,hi,dates_times,रिजल्ट 10 जून को दोपहर 12:00 बजे घोषित होगा।,result das june ko dopahar baarah baje ghoshit hoga
+TEST_0210,hi,dates_times,कार्यक्रम शाम 07:00 बजे प्रारंभ होगा।,karyakram shaam saat baje praarambh hoga
+TEST_0211,hi,dates_times,आगामी चुनाव 5 मई 2029 को निर्धारित हैं।,aagami chunaav paanch may do hajaar untees ko nirdharit hain
+TEST_0212,hi,dates_times,दुकान सुबह 08:00 बजे खुल जाती है।,dukaan subah aath baje khul jaati hai
+TEST_0213,hi,dates_times,वेबिनार 18 नवंबर को दोपहर 03:00 बजे शुरू होगा।,webinar athaarah november ko dopahar teen baje shuru hoga
+TEST_0214,hi,dates_times,बस रात 10:15 बजे रवाना होगी।,bus raat das pandrah baje ravaana hogi
+TEST_0215,hi,dates_times,समीक्षा बैठक 22 जुलाई 2026 को होगी।,sameeksha baithak baaees july do hajaar chhabbees ko hogi
+TEST_0216,hi,dates_times,साक्षात्कार प्रातः 09:30 बजे आयोजित है।,sakshatkar prataah nau tees baje aayojit hai
+TEST_0217,hi,dates_times,संस्थान की स्थापना 14 अप्रैल 1950 को हुई थी।,sansthan ki sthapna chaudah april unnees sau pachaas ko hui thi
+TEST_0218,hi,dates_times,लंच ब्रेक दोपहर 01:00 से 02:00 बजे तक रहेगा।,lunch break dopahar ek se do baje tak rahega
+TEST_0219,hi,dates_times,सम्मेलन 12 दिसंबर को शाम 04:00 बजे है।,sammelan baarah december ko shaam chaar baje hai
+TEST_0220,hi,dates_times,अलार्म सुबह 05:45 बजे का लगा दीजिए।,alarm subah paanch paintaalees baje ka laga deejiye
+TEST_0221,hi,acronyms,कृपया भुगतान के लिए यूपीआई का प्रयोग करें।,kripya bhugtaan ke liye upi ka prayog karein
+TEST_0222,hi,acronyms,बैंक खाता खोलने के लिए केवाईसी अनिवार्य है।,bank khaata kholne ke liye kyc anivarya hai
+TEST_0223,hi,acronyms,वस्तुओं पर जीएसटी नियमानुसार लागू होगा।,vastuon par gst niyamanoosaar laagu hoga
+TEST_0224,hi,acronyms,लेनदेन के लिए प्राप्त ओटीपी किसी को न बताएं।,len-den ke liye praapt otp kisi ko na bataein
+TEST_0225,hi,acronyms,आरबीआई ने नई मौद्रिक नीति की घोषणा की।,rbi ne nayi maudrik neeti ki ghoshna ki
+TEST_0226,hi,acronyms,एसबीआई बैंक की निकटतम शाखा में जाएं।,sbi bank ki nikattam shaakha mein jaaein
+TEST_0227,hi,acronyms,कंप्यूटर में सीपीयू मुख्य मस्तिष्क होता है।,computer mein cpu mukhya mastishk hota hai
+TEST_0228,hi,acronyms,आईआईटी में प्रवेश के लिए जेईई परीक्षा दी जाती है।,iit mein pravesh ke liye jee pariksha di jaati hai
+TEST_0229,hi,acronyms,एआई तकनीक से काम बहुत आसान हो गया है।,ai takneek se kaam bahut aasaan ho gaya hai
+TEST_0230,hi,acronyms,वेबसाइट पर जाने के लिए यूआरएल दर्ज करें।,website par jaane ke liye url darj karein
+TEST_0231,hi,acronyms,रकम सीधे एनईएफटी या आरटीजीएस द्वारा भेजें।,rakam seedhe neft ya rtgs dwara bhejein
+TEST_0232,hi,acronyms,मोबाइल में सिम कार्ड सही तरीके से लगाएं।,mobile mein sim card sahi tareeqe se lagaaein
+TEST_0233,hi,acronyms,पीडीएफ फाइल डाउनलोड करने के लिए क्लिक करें।,pdf file download karne ke liye click karein
+TEST_0234,hi,acronyms,आईएमपीएस द्वारा तुरंत फंड ट्रांसफर होता है।,imps dwara turant fund transfer hota hai
+TEST_0235,hi,acronyms,जीपीएस की मदद से सही रास्ता मिल गया।,gps ki madad se sahi raasta mil gaya
+TEST_0236,hi,acronyms,आईडी प्रूफ के रूप में आधार कार्ड दिखाएं।,id proof ke roop mein aadhaar card dikhaaein
+TEST_0237,hi,acronyms,टीवी पर बीबीसी समाचार का सीधा प्रसारण है।,tv par bbc samachar ka seedha prasaaran hai
+TEST_0238,hi,acronyms,डब्ल्यूएचओ ने स्वास्थ्य दिशा-निर्देश जारी किए।,who ne swasthya disha-nirdesh jaari kiye
+TEST_0239,hi,acronyms,नासा ने नया अंतरिक्ष मिशन लॉन्च किया।,nasa ne naya antariksh mission launch kiya
+TEST_0240,hi,acronyms,इसरो ने चंद्रयान अभियान सफलतापूर्वक पूरा किया।,isro ne chandrayaan abhiyaan safaltaapoorvak poora kiya
+TEST_0241,hi,hinglish_roman,Aapka order successfully deliver ho gaya hai.,aapka order successfully deliver ho gaya hai
+TEST_0242,hi,hinglish_roman,Payment confirm karne ke liye OTP enter karein.,payment confirm karne ke liye otp enter karein
+TEST_0243,hi,hinglish_roman,Main kal aapse office mein milunga.,main kal aapse office mein milunga
+TEST_0244,hi,hinglish_roman,Kya aap mujhe ye file WhatsApp par bhej sakte hain?,kya aap mujhe ye file whatsapp par bhej sakte hain
+TEST_0245,hi,hinglish_roman,Account balance check karne ke liye 1 dabayein.,account balance check karne ke liye ek dabayein
+TEST_0246,hi,hinglish_roman,Ye software bahut fast aur reliable hai.,ye software bahut fast aur reliable hai
+TEST_0247,hi,hinglish_roman,Humein timely updates milte rahne chahiye.,humein timely updates milte rahne chahiye
+TEST_0248,hi,hinglish_roman,Meeting ka link email par share kar diya hai.,meeting ka link email par share kar diya hai
+TEST_0249,hi,hinglish_roman,Flight late hone ki wajah se delay hua.,flight late hone ki wajah se delay hua
+TEST_0250,hi,hinglish_roman,Customer care team aapki puri help karegi.,customer care team aapki poori help karegi
+TEST_0251,hi,hinglish_roman,Please screen refresh karke dobara try karein.,please screen refresh karke dobaara try karein
+TEST_0252,hi,hinglish_roman,Humein naye ideas par focus karna hoga.,humein naye ideas par focus karna hoga
+TEST_0253,hi,hinglish_roman,Aapka transaction process ho raha hai.,aapka transaction process ho raha hai
+TEST_0254,hi,hinglish_roman,Security reason se apna password kisi ko na dein.,security reason se apna password kisi ko na dein
+TEST_0255,hi,hinglish_roman,Subah jaldi uthna health ke liye achha hota hai.,subah jaldi uthna health ke liye achha hota hai
+TEST_0256,hi,hinglish_roman,Aaj sham ko hum coffee pe milte hain.,aaj shaam ko hum coffee pe milte hain
+TEST_0257,hi,hinglish_roman,Data backup lena bahut important hai.,data backup lena bahut important hai
+TEST_0258,hi,hinglish_roman,Service quality improve karne ke liye feedback dein.,service quality improve karne ke liye feedback dein
+TEST_0259,hi,hinglish_roman,Aapka profile successfully update ho gaya hai.,aapka profile successfully update ho gaya hai
+TEST_0260,hi,hinglish_roman,Network problem ki wajah se call disconnect ho gayi.,network problem ki wajah se call disconnect ho gayi
+TEST_0261,hi,code_mixed,आपका Payment status pending दिखा रहा है।,aapka payment status pending dikha raha hai
+TEST_0262,hi,code_mixed,कृपया अपना Delivery address confirm कर लीजिए।,kripya apna delivery address confirm kar leejiye
+TEST_0263,hi,code_mixed,हमारा AI model बहुत high accuracy प्रदान करता है।,hamara ai model bahut high accuracy pradaan karta hai
+TEST_0264,hi,code_mixed,सर्वर पर Database backup की प्रक्रिया चल रही है।,server par database backup ki prakriya chal rahi hai
+TEST_0265,hi,code_mixed,नया Update install करने के लिए फोन restart करें।,naya update install karne ke liye phone restart karein
+TEST_0266,hi,code_mixed,वेबसाइट का User Interface बहुत clean और modern है।,website ka user interface bahut clean aur modern hai
+TEST_0267,hi,code_mixed,कस्टमर Support team 24 hours उपलब्ध रहती है।,customer support team chaubees hours uplabdh rahti hai
+TEST_0268,hi,code_mixed,अपने Account की Security settings चेक करें।,apne account ki security settings check karein
+TEST_0269,hi,code_mixed,इंटरनेट Speed धीमी होने पर Video buffering हो सकती है।,internet speed dheemi hone par video buffering ho sakti hai
+TEST_0270,hi,code_mixed,कृपया अपना Login password समय पर change करते रहें।,kripya apna login password samay par change karte rahein
+TEST_0271,hi,code_mixed,हमारे Platform पर Real-time speech synthesis उपलब्ध है।,hamare platform par real-time speech synthesis uplabdh hai
+TEST_0272,hi,code_mixed,ईमेल Inbox चेक करके Verification link पर क्लिक करें।,email inbox check karke verification link par click karein
+TEST_0273,hi,code_mixed,प्रोजेक्ट का Code GitHub repository पर push कर दिया गया है।,project ka code github repository par push kar diya gaya hai
+TEST_0274,hi,code_mixed,स्मार्टफोन की Battery life बहुत अच्छी है।,smartphone ki battery life bahut achhi hai
+TEST_0275,hi,code_mixed,आज की Online meeting का schedule बदल गया है।,aaj ki online meeting ka schedule badal gaya hai
+TEST_0276,hi,code_mixed,सिस्टम में कोई Security vulnerability नहीं पाई गई।,system mein koi security vulnerability nahi paayi gayi
+TEST_0277,hi,code_mixed,क्लाउड Server पर Application deploy हो चुका है।,cloud server par application deploy ho chuka hai
+TEST_0278,hi,code_mixed,ग्राहक Feedback हमारे लिए अत्यंत Valuable है।,graahak feedback hamare liye atyant valuable hai
+TEST_0279,hi,code_mixed,डेटा Encryption के साथ Transfer किया जाता है।,data encryption ke saath transfer kiya jaata hai
+TEST_0280,hi,code_mixed,मोबाइल App का नया Version Play Store पर उपलब्ध है।,mobile app ka naya version play store par uplabdh hai
+TEST_0281,hi,indian_names_cities,अरजव बड़जाते इंदौर में रहते हैं।,arjav badjate indore mein rahte hain
+TEST_0282,hi,indian_names_cities,प्रिया शर्मा नई दिल्ली में कार्यरत हैं।,priya sharma nayi delhi mein karyarat hain
+TEST_0283,hi,indian_names_cities,रोहन कुलकर्णी पुणे से मुंबई जा रहे हैं।,rohan kulkarni pune se mumbai ja rahe hain
+TEST_0284,hi,indian_names_cities,अमित पटेल अहमदाबाद में व्यापार करते हैं।,amit patel ahmedabad mein vyapaar karte hain
+TEST_0285,hi,indian_names_cities,स्नेहा रेड्डी हैदराबाद की निवासी हैं।,sneha reddy hyderabad ki nivasi hain
+TEST_0286,hi,indian_names_cities,विक्रम सिंह जयपुर के रहने वाले हैं।,vikram singh jaipur ke rahne wale hain
+TEST_0287,hi,indian_names_cities,दीपिका नायर कोच्चि में पढ़ाई कर रही हैं।,deepika nair kochi mein padhai kar rahi hain
+TEST_0288,hi,indian_names_cities,राहुल चटर्जी कोलकाता के प्रसिद्ध संगीतकार हैं।,rahul chatterjee kolkata ke prasiddh sangeetkar hain
+TEST_0289,hi,indian_names_cities,सुनील जोशी बेंगलुरु में सॉफ्टवेयर इंजीनियर हैं।,sunil joshi bengaluru mein software engineer hain
+TEST_0290,hi,indian_names_cities,पूजा अग्रवाल लखनऊ में शिक्षिका हैं।,pooja agrawal lucknow mein shikshika hain
+TEST_0291,hi,indian_names_cities,मनोज तिवारी वाराणसी के लोकप्रिय नेता हैं।,manoj tiwari varanasi ke lokpriya neta hain
+TEST_0292,hi,indian_names_cities,अनन्या मुखर्जी चंडीगढ़ में पत्रकार हैं।,ananya mukherjee chandigarh mein patrakar hain
+TEST_0293,hi,indian_names_cities,करण मेहरा भोपाल में डॉक्टर हैं।,karan mehra bhopal mein doctor hain
+TEST_0294,hi,indian_names_cities,तन्वी देसाई सूरत की प्रसिद्ध उद्यमी हैं।,tanvi desai surat ki prasiddh udyami hain
+TEST_0295,hi,indian_names_cities,मयंक गुप्ता कानपुर में अधिवक्ता हैं।,mayank gupta kanpur mein adhivakta hain
+TEST_0296,hi,indian_names_cities,ऋचा अय्यर चेन्नई में रिसर्च साइंटिस्ट हैं।,richa iyer chennai mein research scientist hain
+TEST_0297,hi,indian_names_cities,संजय राणे नागपुर में संतरा उद्योग से जुड़े हैं।,sanjay rane nagpur mein santra udyog se jude hain
+TEST_0298,hi,indian_names_cities,कविता मेनन तिरुवनंतपुरम की निवासी हैं।,kavita menon thiruvananthapuram ki nivasi hain
+TEST_0299,hi,indian_names_cities,सौरभ गांगुली पटना में सिविल सेवा की तैयारी कर रहे हैं।,saurabh ganguly patna mein civil seva ki taiyari kar rahe hain
+TEST_0300,hi,indian_names_cities,निशांत भटनागर आगरा के ऐतिहासिक स्मारकों का अध्ययन कर रहे हैं।,nishant bhatnagar agra ke aitihasik smarakon ka adhyayan kar rahe hain
+TEST_0301,hi,long_paragraphs,आर्टिफिशियल इंटेलिजेंस और न्यूरल नेटवर्क ने आज भाषा और वाणी संश्लेषण के क्षेत्र में क्रांतिकारी परिवर्तन ला दिया है। भारतीय भाषाओं के लिए उच्च गुणवत्ता वाली 24 kHz प्राकृतिक आवाज तैयार करना एक महत्वपूर्ण तकनीकी उपलब्धि है।,artificial intelligence aur neural network ne aaj bhasha aur vani sanshleshan ke kshetra mein krantikari parivartan la diya hai.
+TEST_0302,hi,long_paragraphs,भारत की भाषाई विविधता अत्यंत समृद्ध है जहां सैकड़ों बोलियां और आधिकारिक भाषाएं एक साथ बोली जाती हैं। आधुनिक प्रौद्योगिकी की सहायता से हर नागरिक अपनी मातृभाषा में डिजिटल सेवाओं का सहजता से लाभ उठा सकता है।,bharat ki bhashai vividhta atyant samruddh hai jahan saikdon boliyan aur aadhikarik bhashayein ek saath boli jaati hain.
+TEST_0303,hi,long_paragraphs,"शिक्षा, स्वास्थ्य, बैंकिंग और ई-कॉमर्स जैसे क्षेत्रों में वॉयस बॉट और ऑटोमेटेड ग्राहक सेवा का विस्तार तेजी से हो रहा है। इसके माध्यम से दूरदराज के क्षेत्रों में रहने वाले लोगों तक सूचना पहुंचाना सरल और सुगम हो गया है।",shiksha swasthya banking aur e-commerce jaise kshetron mein voice bot aur automated graahak seva ka vistaar tezi se ho raha hai.
+TEST_0304,hi,long_paragraphs,"टेक्स्ट-टू-स्पीच प्रणाली में शुद्ध उच्चारण, अक्षरों का उचित तालमेल और स्वाभाविक लय का होना अत्यंत आवश्यक है। जब कोई मॉडल मानवीय भावों और सही ठहराव के साथ बोलता है तो संवाद जीवंत और प्रभावशाली बन जाता है।",text to speech pranali mein shuddh uchharan aksharon ka uchit taalmel aur swabhavik lay ka hona atyant aavashyak hai.
+TEST_0305,hi,long_paragraphs,"पारश्व एआई का उद्देश्य भारतीय भाषाओं के लिए वैश्विक स्तर का सबसे सटीक, स्पष्ट और वास्तविक वॉयस इंजन उपलब्ध कराना है। निरंतर अनुसंधान और नवाचार से हम वाणी तकनीक को नई ऊंचाइयों पर ले जाने के लिए प्रतिबद्ध हैं।",parshv ai ka uddeshya bharatiya bhashaon ke liye vaishvik star ka sabse sateek spasht aur vastavik voice engine uplabdh karana hai.
+TEST_0306,hi,questions,आप कहां जा रहे हैं?,aap kahan ja rahe hain
+TEST_0307,hi,questions,क्या आपने आज का समाचार पत्र पढ़ा?,kya aapne aaj ka samachar patra padha
+TEST_0308,hi,questions,इस कार्य को पूरा करने में कितना समय लगेगा?,is karya ko poora karne mein kitna samay lagega
+TEST_0309,hi,questions,आपकी पसंदीदा पुस्तक कौन सी है?,aapki pasandeeda pustak kaun si hai
+TEST_0310,hi,questions,क्या हम कल दोपहर को मिल सकते हैं?,kya ham kal dopahar ko mil sakte hain
+TEST_0311,hi,questions,रेलगाड़ी कितने बजे प्लेटफार्म पर आएगी?,railgaadi kitne baje platform par aaegi
+TEST_0312,hi,questions,क्या आपको किसी सहायता की आवश्यकता है?,kya aapko kisi sahayata ki aavashyakta hai
+TEST_0313,hi,questions,यह रास्ता किस शहर की ओर जाता है?,yah raasta kis shahar ki or jaata hai
+TEST_0314,hi,questions,आज के भोजन में क्या विशेष बना है?,aaj ke bhojan mein kya vishesh bana hai
+TEST_0315,hi,questions,क्या आपने अपना असाइनमेंट पूरा कर लिया?,kya aapne apna assignment poora kar liya
+TEST_0316,hi,questions,मौसम विभाग का आगामी पूर्वानुमान क्या है?,mausam vibhag ka aagami poorvanuman kya hai
+TEST_0317,hi,questions,इस उत्पाद की वारंटी कितने वर्ष की है?,is utpaad ki warranty kitne varsh ki hai
+TEST_0318,hi,questions,क्या मैं यहां अपना वाहन खड़ा कर सकता हूं?,kya main yahan apna vaahan khada kar sakta hoon
+TEST_0319,hi,questions,अगला पड़ाव कौन सा स्टेशन होगा?,agla padaav kaun sa station hoga
+TEST_0320,hi,questions,क्या इंटरनेट कनेक्शन सुचारू रूप से चल रहा है?,kya internet connection sucharu roop se chal raha hai
+TEST_0321,hi,questions,प्रवेश परीक्षा का परिणाम कब घोषित होगा?,pravesh pariksha ka parinaam kab ghoshit hoga
+TEST_0322,hi,questions,क्या आपने टिकट बुक कर लिया है?,kya aapne ticket book kar liya hai
+TEST_0323,hi,questions,इस समस्या का सबसे उत्तम समाधान क्या हो सकता है?,is samasya ka sabse uttam samadhaan kya ho sakta hai
+TEST_0324,hi,questions,क्या आप कॉफी लेना पसंद करेंगे?,kya aap coffee lena pasand karenge
+TEST_0325,hi,questions,क्या हम अब आगे बढ़ सकते हैं?,kya ham ab aage badh sakte hain
+TEST_0326,hi,edge_cases,   ,empty whitespace
+TEST_0327,hi,edge_cases,😊 🚀 🎉 ❤️,emojis
+TEST_0328,hi,edge_cases,!@#$%^&*()_+,symbols only
+TEST_0329,hi,edge_cases,https://parshvai.com/studio/voice?id=diya,url input
+TEST_0330,hi,edge_cases,support@parshvai.com,email input
+TEST_0331,hi,edge_cases,English text with देवनागरी and 12345 numbers all in one line.,mixed scripts
+TEST_0332,hi,edge_cases,अ,single character
+TEST_0333,hi,edge_cases,हां। नहीं। क्यों? कब? कैसे!,rapid punctuation
+TEST_0334,hi,edge_cases,क ख ग घ ङ च छ ज झ ञ,vowel-less alphabet sequence
+TEST_0335,hi,edge_cases,"श्रीमान् महामहोपाध्याय डॉ. वासुदेव शरण अग्रवाल (एम.ए., पीएच.डी., डी.लिट्.)",complex titles and degrees

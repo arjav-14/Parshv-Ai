@@ -1,0 +1,7 @@
+{
+  "sample_count": 25,
+  "p50_latency_ms": 5035.0,
+  "p95_latency_ms": 5843.0,
+  "p99_latency_ms": 5852.0,
+  "mean_rtf": 1.4
+}

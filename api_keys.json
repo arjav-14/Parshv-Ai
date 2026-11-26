@@ -1,0 +1,22 @@
+[
+  {
+    "id": "key_fdab37ac",
+    "name": "Live Primary Workspace Key",
+    "key": "parshv_live_b19812f5183e8e90d68cd4e8cbb7e4a70216ec03",
+    "key_prefix": "parshv_live_b198...",
+    "created_at": "2026-10-16 18:51",
+    "quota": 1250000,
+    "used": 7810,
+    "status": "active"
+  },
+  {
+    "id": "key_f12e0dc1",
+    "name": "Enterprise Client App",
+    "key": "parshv_live_827f384f6e47537e027c1c7da33e9b19",
+    "key_prefix": "parshv_live_827f...",
+    "created_at": "2026-10-16",
+    "quota": 500000,
+    "used": 52,
+    "status": "active"
+  }
+]

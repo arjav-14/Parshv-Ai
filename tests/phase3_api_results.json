@@ -1,0 +1,52 @@
+[
+  {
+    "name": "Health Endpoint Check",
+    "status": "PASS",
+    "detail": "Status 200 OK, Version: 1.0.0-production"
+  },
+  {
+    "name": "Voice Catalog Check",
+    "status": "PASS",
+    "detail": "Status 200 OK, 7 voices registered"
+  },
+  {
+    "name": "Unauthenticated Synthesize Rejection",
+    "status": "PASS",
+    "detail": "HTTP 401 Unauthorized correctly enforced"
+  },
+  {
+    "name": "User Token Session Synthesize",
+    "status": "PASS",
+    "detail": "HTTP 200 OK, audio/wav 79244 bytes, Latency: 416ms"
+  },
+  {
+    "name": "Developer API Key Synthesize",
+    "status": "PASS",
+    "detail": "HTTP 200 OK with developer key, 166844 bytes"
+  },
+  {
+    "name": "Standard Multi-Input Compatibility Endpoint",
+    "status": "PASS",
+    "detail": "HTTP 200 OK on /text-to-speech, audio/wav returned"
+  },
+  {
+    "name": "Empty Text Validation",
+    "status": "PASS",
+    "detail": "HTTP 400 Bad Request returned for empty text"
+  },
+  {
+    "name": "Single Character Synthesis",
+    "status": "PASS",
+    "detail": "HTTP 200 OK, single character synthesized (58844 bytes)"
+  },
+  {
+    "name": "Invalid Key Rejection",
+    "status": "PASS",
+    "detail": "HTTP 401 returned for forged key"
+  },
+  {
+    "name": "HTTP Chunked Streaming",
+    "status": "PASS",
+    "detail": "HTTP 200 OK, chunked stream delivered 176400 bytes"
+  }
+]

@@ -1,0 +1,69 @@
+[
+  {
+    "id": "req_quota_db72b060",
+    "name": "Test Developer",
+    "email": "dev.custom@example.com",
+    "use_case": "Other / Custom Project",
+    "requested_chars": 85000,
+    "note": "Need exact custom quota for a regional pilot",
+    "status": "pending",
+    "created_at": "2026-11-26 10:50"
+  },
+  {
+    "id": "req_quota_4904cf72",
+    "name": "Arjav Badjate",
+    "email": "arjavbadjate1709@gmail.com",
+    "use_case": "Indic Voice Automation",
+    "requested_chars": 100000,
+    "note": "Full pipeline test with live mailer",
+    "status": "approved",
+    "created_at": "2026-11-26 10:35",
+    "approved_amount": 100000,
+    "approved_at": "2026-11-26 10:35"
+  },
+  {
+    "id": "req_quota_861beac2",
+    "name": "Arjav Badjate",
+    "email": "arjavbadjate1709@gmail.com",
+    "use_case": "Indic Voice Automation",
+    "requested_chars": 100000,
+    "note": "Full pipeline test with live mailer",
+    "status": "approved",
+    "created_at": "2026-11-26 10:33",
+    "approved_amount": 100000,
+    "approved_at": "2026-11-26 10:33"
+  },
+  {
+    "id": "req_quota_0732c820",
+    "name": "Arjav Badjate",
+    "email": "arjavbadjate1709@gmail.com",
+    "use_case": "Enterprise Voicebot & Testing",
+    "requested_chars": 50000,
+    "note": "Verifying live email notification dispatch",
+    "status": "pending",
+    "created_at": "2026-11-26 10:29"
+  },
+  {
+    "id": "req_quota_dfc26bad",
+    "name": "Priya Sharma",
+    "email": "priya@example.com",
+    "use_case": "AI Outbound Agent / Call Center",
+    "requested_chars": 25000,
+    "note": "Testing batch voice call generation",
+    "status": "approved",
+    "created_at": "2026-11-26 10:24",
+    "approved_amount": 25000,
+    "approved_at": "2026-11-26 10:24"
+  },
+  {
+    "id": "req_quota_f4511c83",
+    "name": "Arjav Badjate",
+    "email": "admin@parshvai.com",
+    "use_case": "Telephony Voicebot & IVR",
+    "requested_chars": 50000,
+    "note": "Production voicebot deployment",
+    "instant_bonus": 25000,
+    "status": "approved_instant",
+    "created_at": "2026-11-26 09:59"
+  }
+]

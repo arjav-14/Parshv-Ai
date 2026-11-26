@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Parshv AI — Indic Voice Synthesis</title>
+  <meta name="description" content="State-of-the-art multilingual Indian TTS — Hindi, Marathi, English at 24 kHz.">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='%23D97706'><path d='M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z'/><path d='M19 10v2a7 7 0 0 1-14 0v-2'/><line x1='12' y1='19' x2='12' y2='22'/></svg>">
+</head>
+<body>
+
+  <!-- ── HEADER ─────────────────────────────────────────────── -->
+  <header class="site-header">
+    <div class="brand">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+        <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+        <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+        <line x1="12" y1="19" x2="12" y2="22"/>
+        <line x1="8" y1="22" x2="16" y2="22"/>
+      </svg>
+      <span class="brand-name">Parshv<span>AI</span></span>
+    </div>
+    <nav>
+      <a href="#studio" class="nav-link">Studio</a>
+      <a href="#voices" class="nav-link">Voices</a>
+      <a href="/docs" class="nav-link" target="_blank">API Docs</a>
+    </nav>
+    <div class="header-status" id="header-status">
+      <span class="status-dot" id="status-dot"></span>
+      <span id="status-label">Connecting…</span>
+    </div>
+  </header>
+
+  <!-- ── HERO ──────────────────────────────────────────────── -->
+  <section class="hero">
+    <div class="hero-inner">
+      <div class="hero-badge">🇮🇳 Built for India</div>
+      <h1 class="hero-title">Intelligence that speaks<br><span>India's languages.</span></h1>
+      <p class="hero-sub">24 kHz HD speech synthesis in Hindi, Marathi &amp; English.<br>7 natural voices · Emotion control · 23× real-time.</p>
+      <div class="hero-stats">
+        <div class="stat"><span class="stat-num">81M</span><span class="stat-label">Parameters</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">24 kHz</span><span class="stat-label">Studio HD</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">23×</span><span class="stat-label">Real-time</span></div>
+        <div class="stat-sep"></div>
+        <div class="stat"><span class="stat-num">7</span><span class="stat-label">Voices</span></div>
+      </div>
+      <button class="btn-primary" onclick="document.getElementById('studio').scrollIntoView({behavior:'smooth'})">Try the Studio ↓</button>
+    </div>
+  </section>
+
+  <!-- ── STUDIO ─────────────────────────────────────────────── -->
+  <section id="studio" class="studio-section">
+    <div class="container">
+      <div class="section-label">Voice Studio</div>
+      <h2 class="section-title">Synthesize in seconds</h2>
+      <p class="section-sub">Type any text and hear it come alive.</p>
+
+      <div class="studio-card">
+
+        <!-- Left: Controls -->
+        <div class="studio-controls">
+
+          <!-- Voice grid -->
+          <div class="field-group">
+            <label class="field-label">Voice</label>
+            <div class="voice-grid" id="voice-grid">
+              <!-- populated by JS -->
+            </div>
+          </div>
+
+          <!-- Language + Emotion row -->
+          <div class="controls-row">
+            <div class="field-group half">
+              <label class="field-label" for="lang-select">Language</label>
+              <select id="lang-select" class="select">
+                <option value="">Auto-detect</option>
+                <option value="hi">Hindi (हिन्दी)</option>
+                <option value="mr">Marathi (मराठी)</option>
+                <option value="en">English</option>
+              </select>
+            </div>
+            <div class="field-group half">
+              <label class="field-label" for="emotion-select">Emotion / Style</label>
+              <select id="emotion-select" class="select">
+                <option value="">Neutral</option>
+                <option value="happy">Happy 😊</option>
+                <option value="empathetic">Empathetic 🤝</option>
+                <option value="urgent">Urgent ⚡</option>
+                <option value="serious">Serious 🎯</option>
+                <option value="whisper">Whisper 🤫</option>
+                <option value="calm">Calm 🌊</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Speed -->
+          <div class="field-group">
+            <label class="field-label">Speed — <span id="speed-display">1.0×</span></label>
+            <input type="range" id="speed-range" min="0.5" max="1.5" step="0.05" value="1.0" class="slider">
+          </div>
+
+        </div>
+
+        <!-- Right: Text + Output -->
+        <div class="studio-compose">
+          <div class="field-group grow">
+            <label class="field-label">
+              Text
+              <span class="char-count" id="char-count">0 / 500</span>
+            </label>
+            <textarea id="tts-text" class="textarea" placeholder="नमस्ते! मैं परश्व हूँ — भारत की पहली 24 kHz neural TTS engine." maxlength="500" rows="6"></textarea>
+          </div>
+
+          <!-- Action row -->
+          <div class="action-row">
+            <div class="sample-chips">
+              <span class="chip" onclick="setSample('hi')">Hindi</span>
+              <span class="chip" onclick="setSample('mr')">Marathi</span>
+              <span class="chip" onclick="setSample('en')">English</span>
+              <span class="chip" onclick="setSample('mixed')">Mixed</span>
+            </div>
+            <button id="synthesize-btn" class="btn-synthesize" onclick="synthesize()">
+              <span id="btn-label">▶ Synthesize</span>
+            </button>
+          </div>
+
+          <!-- Audio player -->
+          <div class="audio-output" id="audio-output" style="display:none;">
+            <div class="audio-player-row">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+              <audio id="audio-player" controls></audio>
+            </div>
+            <div class="audio-meta" id="audio-meta"></div>
+            <a id="download-link" class="btn-download" download="parshv_tts.wav">⬇ Download WAV</a>
+          </div>
+
+          <!-- Error banner -->
+          <div class="error-banner" id="error-banner" style="display:none;"></div>
+        </div>
+
+      </div>
+    </div>
+  </section>
+
+  <!-- ── VOICES ─────────────────────────────────────────────── -->
+  <section id="voices" class="voices-section">
+    <div class="container">
+      <div class="section-label">Voice Catalog</div>
+      <h2 class="section-title">7 natural voices</h2>
+      <p class="section-sub">From warm conversational to crisp broadcast — pick the right voice for every product.</p>
+      <div class="voices-grid" id="voices-catalog">
+        <!-- populated by JS -->
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FEATURES ───────────────────────────────────────────── -->
+  <section class="features-section">
+    <div class="container">
+      <div class="section-label">Why Parshv</div>
+      <h2 class="section-title">Built different</h2>
+      <div class="features-grid">
+        <div class="feature-card">
+          <div class="feature-icon">🧠</div>
+          <h3>Neural TTS Engine</h3>
+          <p>81M-parameter model trained end-to-end on Indic speech corpora. Zero rule-based fallback.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🌐</div>
+          <h3>True Multilingual</h3>
+          <p>Native Hindi, Marathi and English in one model — not separate systems. Code-switching included.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🎭</div>
+          <h3>Emotion Control</h3>
+          <p>Inline emotion tags like <code>[happy]Great news![/happy]</code> for expressive, context-aware speech.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">⚡</div>
+          <h3>23× Real-time</h3>
+          <p>RTF 0.043 on a consumer GTX 1650. Streams at &lt;120 ms TTFA over the streaming API.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🔢</div>
+          <h3>Smart Verbalizer</h3>
+          <p>Crores, lakhs, phone numbers, dates, currency, Devanagari anusvara — all spoken correctly.</p>
+        </div>
+        <div class="feature-card">
+          <div class="feature-icon">🛠️</div>
+          <h3>Simple REST API</h3>
+          <p>Standard JSON + Bearer token. Full WAV synthesis or low-latency PCM streaming with one endpoint.</p>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── API QUICK-START ────────────────────────────────────── -->
+  <section class="api-section">
+    <div class="container">
+      <div class="section-label">Developer API</div>
+      <h2 class="section-title">Integrate in minutes</h2>
+      <p class="section-sub">Standard REST — works with any language or framework.</p>
+      <div class="code-card">
+        <div class="code-header">
+          <span class="code-lang">curl</span>
+          <button class="copy-btn" onclick="copyCode()">Copy</button>
+        </div>
+        <pre id="code-block" class="code-block">curl -X POST https://your-deployment.railway.app/v1/tts/synthesize \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "text": "नमस्ते! आपका स्वागत है।",
+    "voice": "diya",
+    "language": "hi",
+    "speed": 1.0
+  }' \
+  --output speech.wav</pre>
+      </div>
+      <div class="api-links">
+        <a href="/docs" class="btn-outline" target="_blank">📄 Full API Docs →</a>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── FOOTER ─────────────────────────────────────────────── -->
+  <footer class="site-footer">
+    <div class="footer-inner">
+      <div class="brand small">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#D97706" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/>
+          <path d="M19 10v2a7 7 0 0 1-14 0v-2"/>
+          <line x1="12" y1="19" x2="12" y2="22"/>
+        </svg>
+        <span class="brand-name">Parshv<span>AI</span></span>
+      </div>
+      <p class="footer-tagline">India's voice — made by Indians.</p>
+      <div class="footer-links">
+        <a href="/docs" target="_blank">API Docs</a>
+        <a href="/v1/health" target="_blank">Health</a>
+        <a href="/v1/voices" target="_blank">Voices JSON</a>
+      </div>
+      <p class="footer-copy">© 2025 Parshv AI. 24 kHz · 81M params · GTX 1650 CUDA.</p>
+    </div>
+  </footer>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

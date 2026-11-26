@@ -1,0 +1,32 @@
+# Large Model Weights (>100MB - Hosted on Hugging Face Spaces)
+models/*.pth
+deploy/huggingface/models/*.pth
+*.pth
+*.pt
+*.bin
+*.tar.gz
+
+# Frontend dependencies and cache
+node_modules/
+frontend/node_modules/
+frontend/.vite/
+
+# Python cache
+__pycache__/
+*.py[cod]
+*$py.class
+.pytest_cache/
+
+# Audio outputs & heavy datasets
+outputs/*.wav
+output/
+dataset/
+sarvam_samples/
+*.wav
+*.mp3
+
+# System & IDE files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

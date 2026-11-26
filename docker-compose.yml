@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  parshv-tts:
+    build: .
+    container_name: parshv_voice_engine
+    restart: always
+    ports:
+      - "8000:8000"
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - PORT=8000
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]
+    volumes:
+      - ./output:/app/output
+      - ./models:/app/models

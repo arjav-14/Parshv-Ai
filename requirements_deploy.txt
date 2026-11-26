@@ -1,0 +1,20 @@
+# Parshv AI — CPU-only deployment requirements
+# For GPU deployment, replace torch==2.x.x+cpu with torch==2.x.x+cu121
+
+# Web server
+fastapi>=0.110.0
+uvicorn[standard]>=0.29.0
+python-multipart>=0.0.9
+
+# ML / Audio (CPU-only — lighter, works on Railway/Render/HF Spaces)
+torch>=2.2.0
+numpy>=1.24.0
+scipy>=1.11.0
+
+# NLP / G2P
+phonemizer>=3.2.0
+phonemizer-fork>=3.0.0; platform_system!="Windows"
+
+# Utilities
+pydantic>=2.6.0
+aiofiles>=23.2.0
