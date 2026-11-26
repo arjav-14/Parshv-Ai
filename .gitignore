@@ -25,6 +25,9 @@ sarvam_samples/
 *.wav
 *.mp3
 
+# Local Environment Secrets
+.env
+
 # System & IDE files
 .DS_Store
 Thumbs.db

@@ -28,10 +28,23 @@ CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 if CURRENT_DIR not in sys.path:
     sys.path.insert(0, CURRENT_DIR)
 
+try:
+    from dotenv import load_dotenv
+    load_dotenv(os.path.join(CURRENT_DIR, ".env"))
+except Exception:
+    pass
+
 from parshv_asr import asr_engine
 from parshv_translate import translate_engine
 from lexicon import lexicon
 from mailer import notify_quota_request, notify_quota_approved
+from database import (
+    init_db,
+    db_get_users, db_get_user_by_email, db_get_user_by_token, db_save_user, db_deduct_user_credits,
+    db_get_api_keys, db_get_api_key_by_token, db_save_api_key, db_deduct_key_quota, db_revoke_api_key,
+    db_get_quota_requests, db_save_quota_request,
+    db_add_audit_log, db_get_audit_logs
+)
 
 from fastapi.openapi.docs import get_swagger_ui_html, get_redoc_html
 from fastapi.openapi.utils import get_openapi
@@ -108,6 +121,12 @@ app.mount("/static", StaticFiles(directory=STATIC_DIR), name="static")
 app.mount("/samples", StaticFiles(directory=OUTPUT_DIR), name="samples")
 
 print("[*] Starting Parshv AI Production Gateway & Developer Platform...")
+# Initialize Neon PostgreSQL Database schema & synchronize data
+try:
+    init_db()
+except Exception as e:
+    print(f"[-] Database auto-init note: {e}")
+
 HF_INFERENCE_URL = os.environ.get("HF_INFERENCE_URL", "").rstrip("/")
 
 if HF_INFERENCE_URL:
@@ -137,7 +156,14 @@ def hash_password(password: str) -> str:
 
 
 def load_users() -> list:
-    """Loads registered users from disk or initializes default admin user."""
+    """Loads registered users from Neon PostgreSQL with local JSON fallback."""
+    try:
+        db_users = db_get_users()
+        if db_users:
+            return db_users
+    except Exception as e:
+        print(f"[-] DB load users note: {e}")
+
     if os.path.exists(USERS_FILE):
         try:
             with open(USERS_FILE, "r", encoding="utf-8") as f:
@@ -162,16 +188,32 @@ def load_users() -> list:
 
 
 def save_users(users: list):
-    """Atomically persists users to disk."""
-    with open(USERS_FILE, "w", encoding="utf-8") as f:
-        json.dump(users, f, indent=2)
+    """Persists users to Neon PostgreSQL and mirrors to local disk."""
+    try:
+        for u in users:
+            db_save_user(u)
+    except Exception as e:
+        print(f"[-] DB save users note: {e}")
+
+    try:
+        with open(USERS_FILE, "w", encoding="utf-8") as f:
+            json.dump(users, f, indent=2)
+    except Exception:
+        pass
 
 
 USERS = load_users()
 
 
 def load_api_keys() -> list:
-    """Loads all live generated API keys from disk."""
+    """Loads all live generated API keys from Neon PostgreSQL with local JSON fallback."""
+    try:
+        db_keys = db_get_api_keys()
+        if db_keys:
+            return db_keys
+    except Exception as e:
+        print(f"[-] DB load api keys note: {e}")
+
     if os.path.exists(API_KEYS_FILE):
         try:
             with open(API_KEYS_FILE, "r", encoding="utf-8") as f:
@@ -182,9 +224,18 @@ def load_api_keys() -> list:
 
 
 def save_api_keys(keys: list):
-    """Persists API keys atomically to disk."""
-    with open(API_KEYS_FILE, "w", encoding="utf-8") as f:
-        json.dump(keys, f, indent=2)
+    """Persists API keys to Neon PostgreSQL and mirrors to local disk."""
+    try:
+        for k in keys:
+            db_save_api_key(k)
+    except Exception as e:
+        print(f"[-] DB save api keys note: {e}")
+
+    try:
+        with open(API_KEYS_FILE, "w", encoding="utf-8") as f:
+            json.dump(keys, f, indent=2)
+    except Exception:
+        pass
 
 
 API_KEYS = load_api_keys()
@@ -646,7 +697,7 @@ def synthesize_audio(req: TTSRequest, request: Request):
             TELEMETRY["latencies"].pop(0)
 
         # Audit log entry
-        AUDIT_LOGS.insert(0, {
+        log_entry = {
             "id": f"req_{secrets.token_hex(4)}",
             "timestamp": "Just now",
             "key_id": key_info.get("id"),
@@ -657,9 +708,11 @@ def synthesize_audio(req: TTSRequest, request: Request):
             "latency_ms": lat_ms,
             "rtf": metrics["real_time_factor"],
             "status": "200 OK"
-        })
+        }
+        AUDIT_LOGS.insert(0, log_entry)
         if len(AUDIT_LOGS) > 30:
             AUDIT_LOGS.pop()
+        db_add_audit_log(log_entry)
 
         os.remove(metrics["output_path"])
 
@@ -713,6 +766,24 @@ def stream_audio(req: TTSRequest, request: Request):
 
         TELEMETRY["total_requests"] += 1
         TELEMETRY["total_characters"] += len(text_content)
+
+        # Audit log entry
+        stream_log = {
+            "id": f"stream_{secrets.token_hex(4)}",
+            "timestamp": "Just now",
+            "key_id": key_info.get("id"),
+            "client_key": key_info.get("name", "Active Key"),
+            "voice": voice,
+            "lang": lang or "auto",
+            "characters": len(text_content),
+            "latency_ms": 110,
+            "rtf": "streaming",
+            "status": "200 OK"
+        }
+        AUDIT_LOGS.insert(0, stream_log)
+        if len(AUDIT_LOGS) > 30:
+            AUDIT_LOGS.pop()
+        db_add_audit_log(stream_log)
 
         return StreamingResponse(
             audio_generator(),
@@ -1055,6 +1126,14 @@ def topup_user_credits(req: TopupCreditsRequest, request: Request):
 QUOTA_REQUESTS_FILE = os.path.join(CURRENT_DIR, "quota_requests.json")
 
 def load_quota_requests() -> list:
+    """Loads quota requests from Neon PostgreSQL with local JSON fallback."""
+    try:
+        db_reqs = db_get_quota_requests()
+        if db_reqs:
+            return db_reqs
+    except Exception as e:
+        print(f"[-] DB load quota requests note: {e}")
+
     if os.path.exists(QUOTA_REQUESTS_FILE):
         try:
             with open(QUOTA_REQUESTS_FILE, "r", encoding="utf-8") as f:
@@ -1064,8 +1143,18 @@ def load_quota_requests() -> list:
     return []
 
 def save_quota_requests(reqs: list):
-    with open(QUOTA_REQUESTS_FILE, "w", encoding="utf-8") as f:
-        json.dump(reqs, f, indent=2)
+    """Persists quota requests to Neon PostgreSQL and mirrors to local disk."""
+    try:
+        for r in reqs:
+            db_save_quota_request(r)
+    except Exception as e:
+        print(f"[-] DB save quota requests note: {e}")
+
+    try:
+        with open(QUOTA_REQUESTS_FILE, "w", encoding="utf-8") as f:
+            json.dump(reqs, f, indent=2)
+    except Exception:
+        pass
 
 class QuotaApplicationRequest(BaseModel):
     name: str = Field(..., example="Arjav Badjate")
@@ -1215,19 +1304,27 @@ def get_telemetry(admin_user: dict = Depends(require_admin_auth)):
 
 @app.get("/v1/admin/logs")
 def get_logs(admin_user: dict = Depends(require_admin_auth)):
-    """Returns recent live inference audit logs."""
+    """Returns recent live inference audit logs from Neon DB."""
+    try:
+        db_logs = db_get_audit_logs(50)
+        if db_logs:
+            return {"logs": db_logs}
+    except Exception:
+        pass
     return {"logs": AUDIT_LOGS}
 
 
 @app.get("/v1/admin/keys")
 def get_keys(admin_user: dict = Depends(require_admin_auth)):
     """Lists developer API access keys."""
-    return {"keys": API_KEYS}
+    return {"keys": load_api_keys()}
 
 
 @app.post("/v1/admin/keys")
 def create_key(req: CreateKeyRequest, admin_user: dict = Depends(require_admin_auth)):
     """Generates a new API Key with assigned character quota."""
+    global API_KEYS
+    API_KEYS = load_api_keys()
     raw_token = f"parshv_live_{secrets.token_hex(16)}"
     new_entry = {
         "id": f"key_{secrets.token_hex(4)}",
@@ -1247,6 +1344,12 @@ def create_key(req: CreateKeyRequest, admin_user: dict = Depends(require_admin_a
 @app.delete("/v1/admin/keys/{key_id}")
 def revoke_key(key_id: str, admin_user: dict = Depends(require_admin_auth)):
     """Revokes an API Key."""
+    global API_KEYS
+    API_KEYS = load_api_keys()
+    try:
+        db_revoke_api_key(key_id)
+    except Exception:
+        pass
     for k in API_KEYS:
         if k["id"] == key_id:
             k["status"] = "revoked"
