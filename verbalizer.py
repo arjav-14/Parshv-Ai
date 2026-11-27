@@ -357,6 +357,10 @@ def verbalize_for_speech(text: str, lang: str = "en") -> str:
         text = re.sub(r'(\d+)\s*gm\b', r'\1 grams', text)
         text = re.sub(r'(\d+)\s*Mbps\b', r'\1 megabits per second', text)
         text = re.sub(r'(\d+)\s*°C\b', r'\1 degrees celsius', text)
+        text = re.sub(r'(\d+)\s*kHz\b', r'\1 kilohertz', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*MHz\b', r'\1 megahertz', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*GHz\b', r'\1 gigahertz', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*Hz\b', r'\1 hertz', text, flags=re.I)
     elif lang_mode == "hi":
         text = re.sub(r'₹\s*(\d+(?:\.\d+)?)', r'\1 रुपये', text)
         text = re.sub(r'Rs\.?\s*(\d+(?:\.\d+)?)', r'\1 रुपये', text)
@@ -368,6 +372,10 @@ def verbalize_for_speech(text: str, lang: str = "en") -> str:
         text = re.sub(r'(\d+)\s*gm\b', r'\1 ग्राम', text)
         text = re.sub(r'(\d+)\s*Mbps\b', r'\1 मेगाबिट्स प्रति सेकंड', text)
         text = re.sub(r'(\d+)\s*°C\b', r'\1 डिग्री सेल्सियस', text)
+        text = re.sub(r'(\d+)\s*kHz\b', r'\1 किलोहर्ट्ज़', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*MHz\b', r'\1 मेगाहर्ट्ज़', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*GHz\b', r'\1 गीगाहर्ट्ज़', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*Hz\b', r'\1 हर्ट्ज़', text, flags=re.I)
     else:  # Marathi
         text = re.sub(r'₹\s*(\d+(?:\.\d+)?)', r'\1 रुपये', text)
         text = re.sub(r'Rs\.?\s*(\d+(?:\.\d+)?)', r'\1 रुपये', text)
@@ -379,6 +387,13 @@ def verbalize_for_speech(text: str, lang: str = "en") -> str:
         text = re.sub(r'(\d+)\s*gm\b', r'\1 ग्रॅम', text)
         text = re.sub(r'(\d+)\s*Mbps\b', r'\1 मेगाबिट्स प्रति सेकंद', text)
         text = re.sub(r'(\d+)\s*°C\b', r'\1 अंश सेल्सिअस', text)
+        text = re.sub(r'(\d+)\s*kHz\b', r'\1 किलोहर्ट्झ', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*MHz\b', r'\1 मेगाहर्ट्झ', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*GHz\b', r'\1 गीगाहर्ट्झ', text, flags=re.I)
+        text = re.sub(r'(\d+)\s*Hz\b', r'\1 हर्ट्झ', text, flags=re.I)
+
+    # Hyphen smoothing between Devanagari words (e.g. टेक्स्ट-टू-स्पीच -> टेक्स्ट टू स्पीच)
+    text = re.sub(r'(?<=[\u0900-\u097F])-(?=[\u0900-\u097F])', ' ', text)
 
     # Step 7: Marathi Postposition Splitting
     if lang_mode == "mr":

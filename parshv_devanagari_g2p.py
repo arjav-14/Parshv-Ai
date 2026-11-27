@@ -234,23 +234,26 @@ class DirectDevanagariPhonemizer:
         if not text:
             return ""
 
+        # Convert Devanagari danda and double danda to periods for natural acoustic pauses
+        text = text.replace('।', '. ').replace('॥', '. ')
+
         # Break text into tokens (words, punctuation, whitespace)
-        tokens = re.findall(r'([\u0900-\u097F]+|[^\u0900-\u097F\s]+|\s+)', text)
+        tokens = re.findall(r'([\u0900-\u0963\u0966-\u097F]+|[^\u0900-\u0963\u0966-\u097F\s]+|\s+)', text)
         result = []
 
         for tok in tokens:
             if not tok.strip():
                 # Whitespace
                 result.append(tok)
-            elif re.search(r'[\u0900-\u097F]', tok):
-                # Devanagari word: phonemize with direct G2P
-                ipa_word = cls.phonemize_word(tok, lang=lang)
-                result.append(ipa_word)
+            elif re.search(r'[\u0900-\u0963\u0966-\u097F]', tok):
+                # Devanagari word: strip any boundary punctuation and phonemize
+                clean_tok = tok.strip('।,!.?:;—"\'')
+                if clean_tok:
+                    ipa_word = cls.phonemize_word(clean_tok, lang=lang)
+                    result.append(ipa_word)
             else:
                 # English, punctuation, or numbers
-                # Translate Devanagari danda to period for pause
-                punc = tok.replace('।', '.').replace('॥', '.')
-                result.append(punc)
+                result.append(tok)
 
         phoneme_str = ''.join(result)
         # Normalize whitespace
