@@ -16,6 +16,8 @@ services:
         value: 20.12.2
       - key: HF_INFERENCE_URL
         value: https://arjav9028-parshv-ai.hf.space
+      - key: HF_TOKEN
+        value: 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
       - key: DATABASE_URL
         value: postgresql://neondb_owner:npg_yHYIa6BK0wvs@ep-silent-frost-biq3rljg-pooler.c-5.ap-southeast-1.aws.neon.tech/neondb?sslmode=require&channel_binding=require
       - key: SMTP_USER

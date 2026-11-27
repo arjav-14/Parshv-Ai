@@ -18,9 +18,11 @@ os.makedirs(OUTPUT_DIR, exist_ok=True)
 
 
 class RemoteParshvEngine:
-    def __init__(self, base_url: str):
+    def __init__(self, base_url: str, token: str = None):
         self.base_url = base_url.rstrip("/")
-        self.device = "HUGGINGFACE-CLOUD"
+        self.token = token or os.environ.get("HF_TOKEN", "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")
+        self.headers = {"Authorization": f"Bearer {self.token}"} if self.token else {}
+        self.device = "HUGGINGFACE-ZEROGPU (NVIDIA A100)"
         self.use_fp16 = True
         self._cached_voices = None
         print(f"[+] Remote Parshv Engine connected to Hugging Face Space: {self.base_url}")
@@ -30,7 +32,7 @@ class RemoteParshvEngine:
             return self._cached_voices
 
         try:
-            resp = requests.get(f"{self.base_url}/v1/voices", timeout=10)
+            resp = requests.get(f"{self.base_url}/v1/voices", headers=self.headers, timeout=10)
             if resp.ok:
                 data = resp.json()
                 self._cached_voices = data.get("voices", [])
@@ -59,7 +61,7 @@ class RemoteParshvEngine:
             "emotion": emotion
         }
 
-        resp = requests.post(f"{self.base_url}/v1/synthesize", json=payload, timeout=60)
+        resp = requests.post(f"{self.base_url}/v1/synthesize", json=payload, headers=self.headers, timeout=60)
         if not resp.ok:
             raise RuntimeError(f"Remote inference failed with status {resp.status_code}: {resp.text}")
 
@@ -99,7 +101,7 @@ class RemoteParshvEngine:
             "emotion": emotion
         }
 
-        with requests.post(f"{self.base_url}/v1/stream", json=payload, stream=True, timeout=60) as resp:
+        with requests.post(f"{self.base_url}/v1/stream", json=payload, headers=self.headers, stream=True, timeout=60) as resp:
             if not resp.ok:
                 raise RuntimeError(f"Remote stream failed with status {resp.status_code}: {resp.text}")
 
