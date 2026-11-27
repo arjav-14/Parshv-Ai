@@ -201,26 +201,44 @@ class DirectDevanagariPhonemizer:
             is_last = (idx == total_tokens - 1)
             is_first = (idx == 0)
 
-            # Rule 1: Word-final consonant in multi-syllable word drops schwa (e.g. raat, bharat)
+            # 1. Word-final consonant drops schwa
             if is_last and total_tokens > 1:
                 result_parts.append(token_ipa)
                 continue
 
-            # Rule 2: Single character word retains schwa (e.g. क, न, व)
+            # 2. Single consonant word retains schwa
             if is_last and total_tokens == 1:
                 result_parts.append(token_ipa + 'ʌ')
                 continue
 
-            # Rule 3: Penultimate schwa deletion in 3+ syllable words (karvat -> kʌɾ-ʋʌʈ)
-            # If next token is a consonant and previous token had a vowel:
-            if idx == 1 and total_tokens >= 3 and phoneme_tokens[idx + 1][1]:
-                # In 'k-r-v-t': token 0 (k), token 1 (r), token 2 (v), token 3 (t)
-                # Drop schwa on token 1 (r) -> kar-vat
+            # 3. First consonant retains schwa
+            if is_first:
+                result_parts.append(token_ipa + 'ʌ')
+                continue
+
+            # 4. Universal Hindi Schwa Deletion (Ohala VC_CV Rule):
+            # In a 3-token word, the middle consonant ALWAYS drops schwa
+            # (e.g. आपसे -> aːpseː, करते -> kʌɾteː, उसने -> ʊsneː, देखना -> deːkʰnaː, बोलना -> boːlnaː)
+            if total_tokens == 3 and idx == 1:
                 result_parts.append(token_ipa)
                 continue
 
-            # Rule 4: Suffix/compound boundary check
-            # Default: retain inherent schwa /ʌ/
+            # In 4+ token words:
+            if total_tokens >= 4:
+                # Suffix matra like समझना -> samajh-na, चमकता -> chamak-ta
+                if idx == total_tokens - 2 and not phoneme_tokens[-1][1]:
+                    result_parts.append(token_ipa)
+                    continue
+                # Compound words (kar-vat, shar-bat)
+                elif idx == 1 and phoneme_tokens[2][1]:
+                    result_parts.append(token_ipa)
+                    continue
+
+            # If immediately followed by a conjunct consonant without matra
+            if idx + 1 < total_tokens and not phoneme_tokens[idx + 1][1] and len(phoneme_tokens[idx + 1][0]) == 1:
+                result_parts.append(token_ipa)
+                continue
+
             result_parts.append(token_ipa + 'ʌ')
 
         return ''.join(result_parts)
@@ -234,23 +252,26 @@ class DirectDevanagariPhonemizer:
         if not text:
             return ""
 
+        # Convert Devanagari danda and double danda to periods for natural acoustic pauses
+        text = text.replace('।', '. ').replace('॥', '. ')
+
         # Break text into tokens (words, punctuation, whitespace)
-        tokens = re.findall(r'([\u0900-\u097F]+|[^\u0900-\u097F\s]+|\s+)', text)
+        tokens = re.findall(r'([\u0900-\u0963\u0966-\u097F]+|[^\u0900-\u0963\u0966-\u097F\s]+|\s+)', text)
         result = []
 
         for tok in tokens:
             if not tok.strip():
                 # Whitespace
                 result.append(tok)
-            elif re.search(r'[\u0900-\u097F]', tok):
-                # Devanagari word: phonemize with direct G2P
-                ipa_word = cls.phonemize_word(tok, lang=lang)
-                result.append(ipa_word)
+            elif re.search(r'[\u0900-\u0963\u0966-\u097F]', tok):
+                # Devanagari word: strip any boundary punctuation and phonemize
+                clean_tok = tok.strip('।,!.?:;—"\'')
+                if clean_tok:
+                    ipa_word = cls.phonemize_word(clean_tok, lang=lang)
+                    result.append(ipa_word)
             else:
                 # English, punctuation, or numbers
-                # Translate Devanagari danda to period for pause
-                punc = tok.replace('।', '.').replace('॥', '.')
-                result.append(punc)
+                result.append(tok)
 
         phoneme_str = ''.join(result)
         # Normalize whitespace

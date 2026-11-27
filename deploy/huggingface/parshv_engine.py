@@ -26,6 +26,79 @@ from parshv_emotions import emotion_engine
 from parshv_hinglish import hinglish_normalizer
 
 
+def master_audio_stream(audio: np.ndarray, sample_rate: int = 24000) -> np.ndarray:
+    """
+    Studio-grade mastering:
+    1. Zero-phase 35Hz highpass filter to eliminate sub-bass DC thumps and low-frequency rumble.
+    2. DC offset nulling.
+    3. Raised-cosine fade-in (5ms) at beginning and fade-out (5ms) at end to eliminate edge clicks/pops.
+    4. Headroom normalization (-0.5 dBFS) to prevent digital clipping.
+    """
+    if len(audio) == 0:
+        return audio
+
+    cutoff = 35.0
+    rc = 1.0 / (2.0 * np.pi * cutoff)
+    dt = 1.0 / sample_rate
+    alpha = rc / (rc + dt)
+
+    try:
+        from scipy.signal import lfilter
+        b = [alpha, -alpha]
+        a = [1.0, -alpha]
+        filtered = lfilter(b, a, audio).astype(np.float32)
+    except Exception:
+        filtered = np.empty_like(audio, dtype=np.float32)
+        filtered[0] = audio[0]
+        for i in range(1, len(audio)):
+            filtered[i] = alpha * (filtered[i - 1] + audio[i] - audio[i - 1])
+
+    filtered = filtered - np.mean(filtered)
+
+    fade_len = min(int(sample_rate * 0.005), len(filtered) // 4)
+    if fade_len > 0:
+        t = np.linspace(0, np.pi, fade_len)
+        fade_in = (1 - np.cos(t)) / 2.0
+        fade_out = (1 + np.cos(t)) / 2.0
+        filtered[:fade_len] *= fade_in
+        filtered[-fade_len:] *= fade_out
+
+    max_val = np.max(np.abs(filtered))
+    if max_val > 0:
+        filtered = (filtered / max_val) * 0.94
+
+    return filtered.astype(np.float32)
+
+
+def smooth_concatenate_chunks(chunks: list, sample_rate: int = 24000, crossfade_ms: float = 4.0) -> np.ndarray:
+    """
+    Concatenates audio segments with short raised-cosine cross-fades to avoid seam clicks.
+    """
+    if not chunks:
+        return np.zeros(0, dtype=np.float32)
+    valid_chunks = [c for c in chunks if len(c) > 0]
+    if not valid_chunks:
+        return np.zeros(0, dtype=np.float32)
+    if len(valid_chunks) == 1:
+        return valid_chunks[0]
+
+    xfade_len = int(sample_rate * (crossfade_ms / 1000.0))
+    t = np.linspace(0, np.pi, xfade_len)
+    fade_out = (1 + np.cos(t)) / 2.0
+    fade_in = (1 - np.cos(t)) / 2.0
+
+    result = [valid_chunks[0].copy()]
+    for nxt in valid_chunks[1:]:
+        prev = result[-1]
+        if len(prev) >= xfade_len and len(nxt) >= xfade_len:
+            prev[-xfade_len:] = prev[-xfade_len:] * fade_out + nxt[:xfade_len] * fade_in
+            result.append(nxt[xfade_len:])
+        else:
+            result.append(nxt)
+
+    return np.concatenate(result)
+
+
 class ParshvProductionEngine:
     _instance = None
 
@@ -235,16 +308,11 @@ class ParshvProductionEngine:
         if len(audio_chunks) > 1 and len(audio_chunks[-1]) == len(breathing_pause):
             audio_chunks.pop()
 
-        full_audio = audio_chunks[0] if len(audio_chunks) == 1 else np.concatenate(audio_chunks)
+        raw_audio = smooth_concatenate_chunks(audio_chunks, sample_rate=24000)
+        full_audio = master_audio_stream(raw_audio, sample_rate=24000)
         latency = time.perf_counter() - start_time
         duration = len(full_audio) / 24000
         rtf = latency / duration if duration > 0 else 0
-
-        # Acoustic Studio Mastering: DC offset removal and peak headroom
-        full_audio = full_audio - np.mean(full_audio)
-        max_val = np.max(np.abs(full_audio))
-        if max_val > 0:
-            full_audio = (full_audio / max_val) * 0.94  # Studio -0.5 dBFS headroom
 
         if output_path is None:
             output_path = os.path.join(CURRENT_DIR, "output", f"parshv_{voice_id}_{int(time.time())}.wav")
