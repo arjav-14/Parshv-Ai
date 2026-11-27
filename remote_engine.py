@@ -86,10 +86,16 @@ class RemoteParshvEngine:
 
         return {
             "output_path": out_path,
-            "latency_ms": latency_ms,
+            "duration": duration_sec,
             "duration_seconds": duration_sec,
+            "latency_seconds": round(latency_ms / 1000.0, 3),
+            "latency_ms": latency_ms,
+            "real_time_factor": rtf_val,
             "rtf": rtf_val,
-            "voice_id": resp.headers.get("X-Voice-Id", voice)
+            "voice": resp.headers.get("X-Voice-Id", voice),
+            "voice_id": resp.headers.get("X-Voice-Id", voice),
+            "sample_rate": 24000,
+            "speed_multiplier": round(1.0 / rtf_val, 1) if rtf_val > 0 else 1.0
         }
 
     def synthesize_stream(self, text: str, voice: str = "diya", lang: str = None, speed: float = 1.0, emotion: str = None):

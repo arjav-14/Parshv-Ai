@@ -107,12 +107,17 @@ def synthesize(req: TTSRequest):
         with open(metrics["output_path"], "rb") as f:
             audio_bytes = f.read()
 
+        lat_ms = int(metrics.get("latency_seconds", 0.5) * 1000) if "latency_seconds" in metrics else int(metrics.get("latency_ms", 500))
+        dur_sec = metrics.get("duration", metrics.get("duration_seconds", 3.0))
+        rtf_val = metrics.get("real_time_factor", metrics.get("rtf", 1.0))
+        voice_id_val = metrics.get("voice", metrics.get("voice_id", voice))
+
         headers = {
             "Content-Type": "audio/wav",
-            "X-Inference-Latency-Ms": str(metrics["latency_ms"]),
-            "X-Audio-Duration": str(metrics["duration_seconds"]),
-            "X-Real-Time-Factor": f"{metrics['rtf']}x",
-            "X-Voice-Id": metrics["voice_id"]
+            "X-Inference-Latency-Ms": str(lat_ms),
+            "X-Audio-Duration": str(dur_sec),
+            "X-Real-Time-Factor": f"{rtf_val}x",
+            "X-Voice-Id": str(voice_id_val)
         }
 
         return Response(content=audio_bytes, media_type="audio/wav", headers=headers)

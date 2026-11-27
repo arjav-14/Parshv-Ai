@@ -697,10 +697,15 @@ def synthesize_audio(req: TTSRequest, request: Request):
             audio_bytes = f.read()
 
         # Update telemetry
+        audio_dur = metrics.get("duration", metrics.get("duration_seconds", 3.0))
+        lat_sec = metrics.get("latency_seconds", metrics.get("latency_ms", 500) / 1000.0)
+        lat_ms = int(lat_sec * 1000)
+        rtf_metric = metrics.get("real_time_factor", metrics.get("rtf", 1.0))
+        voice_metric = metrics.get("voice", metrics.get("voice_id", voice))
+
         TELEMETRY["total_requests"] += 1
         TELEMETRY["total_characters"] += len(text_content)
-        TELEMETRY["total_audio_seconds"] += metrics["duration"]
-        lat_ms = int(metrics["latency_seconds"] * 1000)
+        TELEMETRY["total_audio_seconds"] += audio_dur
         TELEMETRY["latencies"].append(lat_ms)
         if len(TELEMETRY["latencies"]) > 20:
             TELEMETRY["latencies"].pop(0)
@@ -711,11 +716,11 @@ def synthesize_audio(req: TTSRequest, request: Request):
             "timestamp": "Just now",
             "key_id": key_info.get("id"),
             "client_key": key_info.get("name", "Active Key"),
-            "voice": metrics.get("voice", voice),
+            "voice": voice_metric,
             "lang": lang or "en",
             "characters": len(text_content),
             "latency_ms": lat_ms,
-            "rtf": metrics["real_time_factor"],
+            "rtf": rtf_metric,
             "status": "200 OK"
         }
         AUDIT_LOGS.insert(0, log_entry)
@@ -728,11 +733,11 @@ def synthesize_audio(req: TTSRequest, request: Request):
         remaining_quota = key_info.get("remaining", key_info.get("quota", 0) - key_info.get("used", 0))
 
         headers = {
-            "Content-Disposition": f"attachment; filename=parshv_{metrics.get('voice', voice)}.wav",
+            "Content-Disposition": f"attachment; filename=parshv_{voice_metric}.wav",
             "X-Inference-Latency-Ms": str(lat_ms),
-            "X-Real-Time-Factor": str(metrics["real_time_factor"]),
-            "X-Audio-Duration": str(metrics["duration"]),
-            "X-Voice-Id": str(metrics.get("voice", voice)),
+            "X-Real-Time-Factor": str(rtf_metric),
+            "X-Audio-Duration": str(audio_dur),
+            "X-Voice-Id": str(voice_metric),
             "X-Quota-Remaining": str(remaining_quota),
             "Access-Control-Expose-Headers": "X-Inference-Latency-Ms, X-Real-Time-Factor, X-Audio-Duration, X-Voice-Id, X-Quota-Remaining"
         }
