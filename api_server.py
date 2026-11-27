@@ -81,7 +81,7 @@ app.add_middleware(
     CORSMiddleware,
     allow_origins=ALLOWED_ORIGINS,
     allow_credentials=True,
-    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS"],
+    allow_methods=["GET", "POST", "PUT", "DELETE", "OPTIONS", "HEAD"],
     allow_headers=["*"],
     expose_headers=[
         "X-Inference-Latency-Ms",
@@ -91,6 +91,17 @@ app.add_middleware(
         "X-Quota-Remaining"
     ]
 )
+
+# ── HEAD Request Support (Uptime Monitors / Health Probes) ───────────────
+@app.middleware("http")
+async def handle_head_requests(request: Request, call_next):
+    is_head = (request.method == "HEAD")
+    if is_head:
+        request.scope["method"] = "GET"
+    response = await call_next(request)
+    if is_head:
+        return Response(status_code=response.status_code, headers=dict(response.headers))
+    return response
 
 # ── OWASP Security Response Headers Middleware ──────────────────────────
 @app.middleware("http")
@@ -606,9 +617,9 @@ def logout_user(request: Request, response: Response):
 # =====================================================================
 # WEB UI & USER PLAYGROUND ROUTES
 # =====================================================================
-@app.get("/", response_class=HTMLResponse)
-@app.get("/dashboard", response_class=HTMLResponse)
-@app.get("/admin", response_class=HTMLResponse)
+@app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/dashboard", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/admin", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def serve_dashboard():
     """Serves the modern Parshv AI React Studio."""
     react_index = os.path.join(FRONTEND_DIST, "index.html")
@@ -625,7 +636,9 @@ def serve_dashboard():
 # =====================================================================
 # CORE TTS & CATALOG APIS
 # =====================================================================
-@app.get("/v1/health")
+@app.api_route("/health", methods=["GET", "HEAD"])
+@app.api_route("/api/health", methods=["GET", "HEAD"])
+@app.api_route("/v1/health", methods=["GET", "HEAD"])
 def health_check():
     """Health check and engine status."""
     return {
