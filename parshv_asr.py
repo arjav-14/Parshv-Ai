@@ -10,9 +10,17 @@ import io
 import time
 import numpy as np
 import soundfile as sf
-import librosa
 import torch
-import whisper
+
+try:
+    import librosa
+except ImportError:
+    librosa = None
+
+try:
+    import whisper
+except ImportError:
+    whisper = None
 
 CURRENT_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -40,12 +48,16 @@ class ParshvASREngine:
 
         print(f"[*] Pre-warming Parshv-ASR backbone ({model_size})...")
         t0 = time.time()
-        try:
-            self.model = whisper.load_model(model_size, device=self.device)
-            print(f"[+] Parshv-ASR loaded in {time.time() - t0:.2f}s on {self.device.upper()}!")
-        except Exception as e:
+        if whisper is not None:
+            try:
+                self.model = whisper.load_model(model_size, device=self.device)
+                print(f"[+] Parshv-ASR loaded in {time.time() - t0:.2f}s on {self.device.upper()}!")
+            except Exception as e:
+                self.model = None
+                print(f"[!] Warning: Parshv-ASR backbone could not be loaded ({e}). TTS remains fully operational.")
+        else:
             self.model = None
-            print(f"[!] Warning: Parshv-ASR backbone could not be loaded ({e}). TTS remains fully operational.")
+            print("[!] Note: OpenAI-Whisper not installed. Parshv-ASR standby mode active.")
 
         self.supported_languages = {
             "mr": "Marathi",
@@ -119,7 +131,15 @@ class ParshvASREngine:
 
         # Resample to 16,000 Hz if necessary
         if sample_rate != 16000:
-            audio_data = librosa.resample(audio_data, orig_sr=sample_rate, target_sr=16000)
+            if librosa is not None:
+                audio_data = librosa.resample(audio_data, orig_sr=sample_rate, target_sr=16000)
+            else:
+                num_samples = int(len(audio_data) * 16000 / sample_rate)
+                audio_data = np.interp(
+                    np.linspace(0, len(audio_data), num_samples, endpoint=False),
+                    np.arange(len(audio_data)),
+                    audio_data
+                ).astype(np.float32)
 
         audio_data = audio_data.astype(np.float32)
         duration_sec = len(audio_data) / 16000.0

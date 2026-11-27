@@ -39,7 +39,7 @@ EXPOSE 8000
 
 # Healthcheck
 HEALTHCHECK --interval=30s --timeout=10s --start-period=30s --retries=3 \
-  CMD curl -f http://localhost:8000/v1/health || exit 1
+  CMD curl -f http://localhost:${PORT:-8000}/v1/health || exit 1
 
-# Launch High-Concurrency FastAPI Gateway
-CMD ["uvicorn", "api_server:app", "--host", "0.0.0.0", "--port", "8000", "--workers", "2", "--ws", "websockets"]
+# Launch High-Concurrency FastAPI Gateway (dynamically binds to Render's $PORT)
+CMD ["sh", "-c", "uvicorn api_server:app --host 0.0.0.0 --port ${PORT:-8000} --workers 1 --ws auto"]

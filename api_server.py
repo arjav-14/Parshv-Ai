@@ -34,8 +34,17 @@ try:
 except Exception:
     pass
 
-from parshv_asr import asr_engine
-from parshv_translate import translate_engine
+try:
+    from parshv_asr import asr_engine
+except Exception as e:
+    print(f"[!] Warning importing parshv_asr: {e}")
+    asr_engine = None
+
+try:
+    from parshv_translate import translate_engine
+except Exception as e:
+    print(f"[!] Warning importing parshv_translate: {e}")
+    translate_engine = None
 from lexicon import lexicon
 from mailer import notify_quota_request, notify_quota_approved
 from database import (

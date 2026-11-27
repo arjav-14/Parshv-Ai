@@ -7,7 +7,11 @@ import time
 import logging
 import re
 from typing import Optional, Dict, Any, Tuple
-from deep_translator import MyMemoryTranslator, GoogleTranslator
+try:
+    from deep_translator import MyMemoryTranslator, GoogleTranslator
+except ImportError:
+    MyMemoryTranslator = None
+    GoogleTranslator = None
 
 logger = logging.getLogger("parshv.translate")
 logger.setLevel(logging.INFO)
