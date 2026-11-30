@@ -133,13 +133,13 @@ class ParshvProductionEngine:
         self.model.load_state_dict(ckpt["model_state_dict"])
         self.model.eval()
 
-        # Final 8 Curated Commercial Voice Profiles (4 Female, 4 Male)
+        # Final Curated Commercial Voice Profiles (5 Female, 4 Male)
         checkpoint_voices = ckpt.get("voices", {})
         all_voice_keys = [
             # ♀️ Female
-            "tara", "diya", "anvi", "siya",
+            "tara", "diya", "anvi", "siya", "meera",
             # ♂️ Male
-            "karan", "daksh", "reyansh"
+            "karan", "daksh", "reyansh", "kabir"
         ]
         self.voices = {}
         for voice_name in all_voice_keys:
@@ -178,10 +178,12 @@ class ParshvProductionEngine:
             "diya": "hi",
             "anvi": "hi",
             "siya": "mr",
+            "meera": "hi",
             # ♂️ Male
             "karan": "hi",
             "daksh": "hi",
-            "reyansh": "en"
+            "reyansh": "en",
+            "kabir": "hi"
         }
 
         LEGACY_VOICE_ALIASES = {
@@ -194,12 +196,10 @@ class ParshvProductionEngine:
             "pooja": "siya",
             "rhea": "siya",
             "riddhi": "siya",
-            "meera": "anvi",
             "samar": "karan",
             "vikram": "karan",
             "aryan": "karan",
             "aarav": "karan",
-            "kabir": "karan",
             "omkar": "karan",
             "rohan": "daksh",
             "veer": "daksh",
@@ -258,7 +258,7 @@ class ParshvProductionEngine:
         voice_id, lang_code = self._resolve_voice_and_lang(voice, lang, text=text)
         pipeline = self.pipelines[lang_code]
         base_voice = self.voices[voice_id]
-        gender = "female" if voice_id in ["tara", "diya", "anvi", "siya"] else "male"
+        gender = "female" if voice_id in ["tara", "diya", "anvi", "siya", "meera"] else "male"
 
         start_time = time.perf_counter()
         audio_chunks = []
@@ -344,7 +344,7 @@ class ParshvProductionEngine:
         voice_id, lang_code = self._resolve_voice_and_lang(voice, lang, text=text)
         pipeline = self.pipelines[lang_code]
         base_voice = self.voices[voice_id]
-        gender = "female" if voice_id in ["tara", "diya", "anvi", "siya"] else "male"
+        gender = "female" if voice_id in ["tara", "diya", "anvi", "siya", "meera"] else "male"
 
         has_tags = bool(re.search(r'\[(happy|cheerful|empathetic|warm|urgent|breaking|serious|authoritative|whisper|calm)\]', text, re.IGNORECASE))
         if has_tags:
@@ -415,9 +415,19 @@ class ParshvProductionEngine:
                 "sample_rate": 24000,
                 "description": "Friendly, cheerful, and approachable native conversational cadence, optimized for customer care chatbots, banking IVRs, and mobile assistants."
             },
+            {
+                "speaker_id": "meera",
+                "name": "Meera (मीरा)",
+                "persona": "Youthful & Vibrant Podcast Host",
+                "gender": "Female",
+                "language": "hi",
+                "category": "Conversational & Media",
+                "sample_rate": 24000,
+                "description": "Bright, modern, and engaging Hindi female voice with crystal-clear diction, designed for social media reels, podcasts, and casual storytelling."
+            },
 
             # =========================================================
-            # ♂️ MALE VOICES (3 DISTINCT TONES)
+            # ♂️ MALE VOICES (4 DISTINCT TONES)
             # =========================================================
             {
                 "speaker_id": "karan",
@@ -448,6 +458,16 @@ class ParshvProductionEngine:
                 "category": "Formal & News",
                 "sample_rate": 24000,
                 "description": "Authoritative, confident Indian English baritone with formal boardroom diction, perfect for enterprise presentations, SaaS walkthroughs, and keynote speeches."
+            },
+            {
+                "speaker_id": "kabir",
+                "name": "Kabir (कबीर)",
+                "persona": "Cinematic & Deep Documentary Narrator",
+                "gender": "Male",
+                "language": "hi",
+                "category": "Storytelling & Documentary",
+                "sample_rate": 24000,
+                "description": "Resonant, deep baritone with gravitas and measured cadence, built for historic documentaries, dramatic audiobooks, and motivational storytelling."
             }
         ]
 
