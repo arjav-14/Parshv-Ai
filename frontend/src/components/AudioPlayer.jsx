@@ -35,8 +35,10 @@ export default function AudioPlayer({ audioData, result, voice }) {
       ws.on('ready', () => {
         const dur = ws.getDuration()
         setTotalTime(formatTime(dur))
-        ws.play().catch(() => {})
-        setIsPlaying(true)
+        if (!data.streamedLive) {
+          ws.play().catch(() => {})
+          setIsPlaying(true)
+        }
       })
 
       ws.on('audioprocess', () => {

@@ -4,7 +4,7 @@ import {
   ChevronDown, Check, Globe, Sliders, RefreshCw, Layers,
   Mic, ArrowRight, X, ExternalLink
 } from 'lucide-react'
-import { VOICES, SAMPLES, EMOTIONS, synthesizeSpeech } from '../api.js'
+import { VOICES, SAMPLES, EMOTIONS, synthesizeSpeech, synthesizeSpeechStream } from '../api.js'
 import AudioPlayer from './AudioPlayer.jsx'
 
 export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPage, currentUser, onOpenAuth, onCreditsUpdate, onOpenTopup }) {
@@ -14,6 +14,8 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
   const [speed, setSpeed] = useState(1.0)
   const [text, setText] = useState(SAMPLES.hi)
   const [loading, setLoading] = useState(false)
+  const [streamingActive, setStreamingActive] = useState(false)
+  const [ttfaMs, setTtfaMs] = useState(null)
   const [error, setError] = useState(null)
   const [audioResult, setAudioResult] = useState(null)
   const [isVoicePickerOpen, setIsVoicePickerOpen] = useState(false)
@@ -148,15 +150,21 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
     }
 
     setLoading(true)
+    setStreamingActive(true)
+    setTtfaMs(null)
     setError(null)
 
     try {
-      const result = await synthesizeSpeech({
+      const result = await synthesizeSpeechStream({
         text,
         voice: selectedVoice,
         language: language || null,
         emotion: emotion || null,
         speed: Number(speed),
+        onFirstAudio: (ms) => setTtfaMs(ms),
+        onQuota: (rem) => {
+          if (onCreditsUpdate) onCreditsUpdate(rem)
+        }
       })
       setAudioResult(result)
       if (onCreditsUpdate && result.quotaRemaining !== null && !isNaN(result.quotaRemaining)) {
@@ -171,6 +179,7 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
       setError(err.message || 'Synthesis failed. Please ensure the Parshv backend is running.')
     } finally {
       setLoading(false)
+      setStreamingActive(false)
     }
   }
 
@@ -521,7 +530,11 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
               {loading ? (
                 <>
                   <Loader2 className="w-4 h-4 animate-spin text-white" />
-                  <span>Synthesizing 24 kHz Neural Waveform...</span>
+                  <span>
+                    {streamingActive && ttfaMs !== null
+                      ? `Playing Live 24 kHz Stream (TTFA: ${ttfaMs} ms)...`
+                      : 'Streaming 24 kHz Neural Audio...'}
+                  </span>
                 </>
               ) : (
                 <>

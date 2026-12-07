@@ -3,7 +3,7 @@
     "id": "SEC-01",
     "name": "Server-Side Quota Enforcement",
     "verdict": "PASS",
-    "evidence": "Credits verified and decremented strictly on server (999964 -> 999957). Client header ignored."
+    "evidence": "Credits verified and decremented strictly on server (999572 -> 999565). Client header ignored."
   },
   {
     "id": "SEC-02",

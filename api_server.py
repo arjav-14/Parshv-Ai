@@ -17,7 +17,7 @@ import hashlib
 from datetime import datetime
 import threading
 from typing import Optional, List
-from fastapi import FastAPI, HTTPException, Response, Request, Depends, UploadFile, File, Form, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Response, Request, Depends, UploadFile, File, Form, WebSocket, WebSocketDisconnect, BackgroundTasks
 from fastapi.responses import StreamingResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.middleware.cors import CORSMiddleware
@@ -49,7 +49,7 @@ from lexicon import lexicon
 from mailer import notify_quota_request, notify_quota_approved
 from database import (
     init_db,
-    db_get_users, db_get_user_by_email, db_get_user_by_token, db_save_user, db_deduct_user_credits,
+    db_get_users, db_get_user_by_email, db_get_user_by_token, db_save_user, db_deduct_user_credits, db_verify_and_deduct_user,
     db_get_api_keys, db_get_api_key_by_token, db_save_api_key, db_deduct_key_quota, db_revoke_api_key,
     db_get_quota_requests, db_save_quota_request,
     db_add_audit_log, db_get_audit_logs,
@@ -158,6 +158,15 @@ if HF_INFERENCE_URL:
     print(f"[+] Mode: Remote Hugging Face Inference Space ({HF_INFERENCE_URL})")
     from remote_engine import RemoteParshvEngine
     engine = RemoteParshvEngine(HF_INFERENCE_URL)
+
+    def _prewarm_remote():
+        try:
+            engine.session.get(f"{engine.base_url}/health", timeout=5)
+            engine.get_voice_catalog()
+        except Exception:
+            pass
+
+    threading.Thread(target=_prewarm_remote, daemon=True).start()
 else:
     print("[+] Mode: Local Neural Engine (CUDA / CPU)")
     from parshv_engine import ParshvProductionEngine
@@ -296,11 +305,8 @@ ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY") or os.environ.get("PARSHV_
 def get_current_user(request: Request) -> dict:
     """
     Extracts authenticated user from Authorization header 'Bearer parshv_tok_...'
-    or custom 'X-User-Token' header or Cookie.
+    or custom 'X-User-Token' header or Cookie using fast single-row DB lookup.
     """
-    global USERS
-    USERS = load_users()
-
     token = ""
     auth_header = request.headers.get("Authorization", "").strip()
     if auth_header.startswith("Bearer "):
@@ -315,6 +321,10 @@ def get_current_user(request: Request) -> dict:
             status_code=401,
             detail="Authentication required. Please login or register an account to access Parshv AI."
         )
+
+    db_user = db_get_user_by_token(token) if os.environ.get("DATABASE_URL") else None
+    if db_user:
+        return db_user
 
     for user in USERS:
         if user.get("token") == token:
@@ -365,13 +375,9 @@ def get_documentation(user: dict = Depends(get_current_user)):
 # =====================================================================
 def verify_api_key(request: Request, character_count: int = 0) -> dict:
     """
-    Validates live API key or logged in user token.
-    Enforces quota and ensures login/token authentication is strictly required.
+    Validates live API key or logged in user token via fast single-row DB queries
+    and atomic credit deduction (falls back to in-memory JSON when DB is offline).
     """
-    global USERS, API_KEYS
-    USERS[:] = load_users()
-    API_KEYS[:] = load_api_keys()
-
     auth_header = request.headers.get("Authorization", "").strip()
     user_token = (
         request.headers.get("X-User-Token", "").strip() or
@@ -384,48 +390,75 @@ def verify_api_key(request: Request, character_count: int = 0) -> dict:
 
     if auth_header.startswith("Bearer "):
         bearer_val = auth_header.split("Bearer ", 1)[1].strip()
-        matched_u = next((u for u in USERS if u.get("token") == bearer_val), None)
-        if matched_u:
+        if bearer_val.startswith("parshv_tok_") or any(u.get("token") == bearer_val for u in USERS):
             user_token = bearer_val
         else:
             api_key = bearer_val
 
-    # 1. Authenticate via User Session Token
+    has_db = bool(os.environ.get("DATABASE_URL"))
+
+    # 1. Authenticate via User Session Token (single atomic DB round-trip)
     if user_token:
-        for u in USERS:
-            if u.get("token") == user_token:
-                curr_credits = u.get("credits", 0)
-                if curr_credits < character_count:
-                    raise HTTPException(
-                        status_code=402,
-                        detail=f"Insufficient balance: Account '{u['email']}' has {curr_credits} credits. Please recharge your account."
-                    )
-                u["credits"] = max(0, curr_credits - character_count)
-                save_users(USERS)
+        in_mem_u = next((item for item in USERS if item.get("token") == user_token), None)
+        db_res = db_verify_and_deduct_user(user_token, character_count) if has_db else None
+        if db_res is not None:
+            if db_res["status"] == "insufficient":
+                raise HTTPException(
+                    status_code=402,
+                    detail=f"Insufficient balance: Account '{db_res['email']}' has {db_res['credits']} credits. Please recharge your account."
+                )
+            if db_res["status"] == "ok":
+                if in_mem_u:
+                    in_mem_u["credits"] = db_res["remaining"]
                 return {
-                    "id": u["id"],
-                    "name": u["name"],
-                    "email": u["email"],
+                    "id": db_res["id"],
+                    "name": db_res["name"],
+                    "email": db_res["email"],
                     "type": "user",
-                    "user": u,
-                    "quota": u["credits"] + character_count,
+                    "quota": db_res["remaining"] + character_count,
                     "used": character_count,
-                    "remaining": u["credits"]
+                    "remaining": db_res["remaining"]
                 }
-        raise HTTPException(
-            status_code=401,
-            detail="Unauthorized: Invalid or expired user session token."
-        )
+            # Fallback to in-memory only if not found in DB? No, token invalid.
+            raise HTTPException(
+                status_code=401,
+                detail="Unauthorized: Invalid or expired user session token."
+            )
+
+        # Offline fallback when DB is unreachable
+        if in_mem_u is None:
+            raise HTTPException(
+                status_code=401,
+                detail="Unauthorized: Invalid or expired user session token."
+            )
+        curr_credits = in_mem_u.get("credits", 0)
+        if curr_credits < character_count:
+            raise HTTPException(
+                status_code=402,
+                detail=f"Insufficient balance: Account '{in_mem_u['email']}' has {curr_credits} credits. Please recharge your account."
+            )
+        new_bal = max(0, curr_credits - character_count)
+        in_mem_u["credits"] = new_bal
+        save_users(USERS)
+        return {
+            "id": in_mem_u["id"],
+            "name": in_mem_u["name"],
+            "email": in_mem_u["email"],
+            "type": "user",
+            "user": in_mem_u,
+            "quota": new_bal + character_count,
+            "used": character_count,
+            "remaining": new_bal
+        }
 
     # 2. Authenticate via Developer API Key
     if api_key:
-        matched_key = None
-        for k in API_KEYS:
-            if k["key"] == api_key and k["status"] == "active":
-                matched_key = k
-                break
+        matched_key = db_get_api_key_by_token(api_key) if has_db else None
+        in_mem_k = next((k for k in API_KEYS if k["key"] == api_key), None)
+        if matched_key is None:
+            matched_key = in_mem_k
 
-        if not matched_key:
+        if not matched_key or matched_key.get("status") != "active":
             raise HTTPException(
                 status_code=401,
                 detail="Unauthorized: Invalid or revoked API Key. Please generate a new key from the portal."
@@ -437,10 +470,19 @@ def verify_api_key(request: Request, character_count: int = 0) -> dict:
                 detail=f"Rate Limit / Quota Exceeded: Key '{matched_key['name']}' has used {matched_key['used']}/{matched_key['quota']} characters."
             )
 
-        matched_key["used"] += character_count
-        save_api_keys(API_KEYS)
+        updated_row = db_deduct_key_quota(matched_key["id"], character_count) if has_db else None
+        if updated_row is None:
+            matched_key["used"] += character_count
+            if in_mem_k and in_mem_k is not matched_key:
+                in_mem_k["used"] = matched_key["used"]
+            save_api_keys(API_KEYS)
+        else:
+            matched_key["used"] = updated_row["used"]
+            if in_mem_k:
+                in_mem_k["used"] = updated_row["used"]
+
         matched_key["type"] = "apikey"
-        matched_key["remaining"] = matched_key["quota"] - matched_key["used"]
+        matched_key["remaining"] = max(0, matched_key["quota"] - matched_key["used"])
         return matched_key
 
     # 3. Require Login/Authentication
@@ -672,11 +714,11 @@ def get_voices():
 
 @app.post("/v1/tts/synthesize")
 @app.post("/text-to-speech")
-def synthesize_audio(req: TTSRequest, request: Request):
+def synthesize_audio(req: TTSRequest, request: Request, background_tasks: BackgroundTasks):
     """
     High-speed synthesis endpoint with API Key validation and Quota tracking.
     Compatible with standard REST and regional multi-field payloads.
-    Returns complete 24kHz WAV audio directly as binary stream.
+    Returns complete 24kHz WAV audio directly from memory without disk overhead.
     """
     # Resolve text content
     text_content = req.text
@@ -706,8 +748,16 @@ def synthesize_audio(req: TTSRequest, request: Request):
     key_info = verify_api_key(request, character_count=len(text_content))
 
     try:
-        with GPU_INFERENCE_LOCK:
-            metrics = engine.synthesize_to_file(
+        def _run_synth():
+            if hasattr(engine, "synthesize_bytes"):
+                return engine.synthesize_bytes(
+                    text=text_content,
+                    voice=voice,
+                    lang=lang,
+                    speed=speed_val,
+                    emotion=req.emotion
+                )
+            return engine.synthesize_to_file(
                 text=text_content,
                 voice=voice,
                 lang=lang,
@@ -715,8 +765,21 @@ def synthesize_audio(req: TTSRequest, request: Request):
                 emotion=req.emotion
             )
 
-        with open(metrics["output_path"], "rb") as f:
-            audio_bytes = f.read()
+        if HF_INFERENCE_URL:
+            metrics = _run_synth()
+        else:
+            with GPU_INFERENCE_LOCK:
+                metrics = _run_synth()
+
+        if metrics.get("audio_bytes") is not None:
+            audio_bytes = metrics["audio_bytes"]
+        else:
+            with open(metrics["output_path"], "rb") as f:
+                audio_bytes = f.read()
+            try:
+                os.remove(metrics["output_path"])
+            except Exception:
+                pass
 
         # Update telemetry
         audio_dur = metrics.get("duration", metrics.get("duration_seconds", 3.0))
@@ -732,7 +795,7 @@ def synthesize_audio(req: TTSRequest, request: Request):
         if len(TELEMETRY["latencies"]) > 20:
             TELEMETRY["latencies"].pop(0)
 
-        # Audit log entry
+        # Queue audit log write asynchronously so response returns immediately
         now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         log_entry = {
             "id": f"req_{secrets.token_hex(4)}",
@@ -750,9 +813,7 @@ def synthesize_audio(req: TTSRequest, request: Request):
         AUDIT_LOGS.insert(0, log_entry)
         if len(AUDIT_LOGS) > 30:
             AUDIT_LOGS.pop()
-        db_add_audit_log(log_entry)
-
-        os.remove(metrics["output_path"])
+        background_tasks.add_task(db_add_audit_log, log_entry)
 
         remaining_quota = key_info.get("remaining", key_info.get("quota", 0) - key_info.get("used", 0))
 
@@ -775,7 +836,7 @@ def synthesize_audio(req: TTSRequest, request: Request):
 
 
 @app.post("/v1/tts/stream")
-def stream_audio(req: TTSRequest, request: Request):
+def stream_audio(req: TTSRequest, request: Request, background_tasks: BackgroundTasks):
     """
     Live Low-Latency Streaming Endpoint (TTFA < 120ms).
     Streams raw 24kHz 16-bit PCM audio chunks in real time as they are generated.
@@ -801,14 +862,18 @@ def stream_audio(req: TTSRequest, request: Request):
 
     try:
         def audio_generator():
-            with GPU_INFERENCE_LOCK:
+            if HF_INFERENCE_URL:
                 for pcm_chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
                     yield pcm_chunk
+            else:
+                with GPU_INFERENCE_LOCK:
+                    for pcm_chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
+                        yield pcm_chunk
 
         TELEMETRY["total_requests"] += 1
         TELEMETRY["total_characters"] += len(text_content)
 
-        # Audit log entry
+        # Audit log entry queued asynchronously
         stream_log = {
             "id": f"stream_{secrets.token_hex(4)}",
             "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
@@ -825,11 +890,20 @@ def stream_audio(req: TTSRequest, request: Request):
         AUDIT_LOGS.insert(0, stream_log)
         if len(AUDIT_LOGS) > 30:
             AUDIT_LOGS.pop()
-        db_add_audit_log(stream_log)
+        background_tasks.add_task(db_add_audit_log, stream_log)
+
+        remaining_quota = key_info.get("remaining", key_info.get("quota", 0) - key_info.get("used", 0))
+        headers = {
+            "X-Voice-Id": str(voice),
+            "X-Quota-Remaining": str(remaining_quota),
+            "Cache-Control": "no-cache",
+            "Access-Control-Expose-Headers": "X-Voice-Id, X-Quota-Remaining"
+        }
 
         return StreamingResponse(
             audio_generator(),
-            media_type="audio/pcm;rate=24000;channels=1"
+            media_type="audio/pcm;rate=24000;channels=1",
+            headers=headers
         )
     except HTTPException:
         raise

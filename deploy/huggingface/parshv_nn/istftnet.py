@@ -84,20 +84,27 @@ class TorchSTFT(nn.Module):
         self.hop_length = hop_length
         self.win_length = win_length
         assert window == 'hann', window
-        self.window = torch.hann_window(win_length, periodic=True, dtype=torch.float32)
+        self.register_buffer("window", torch.hann_window(win_length, periodic=True, dtype=torch.float32), persistent=False)
 
     def transform(self, input_data):
-        forward_transform = torch.stft(
-            input_data,
-            self.filter_length, self.hop_length, self.win_length, window=self.window.to(input_data.device),
-            return_complex=True)
-        return torch.abs(forward_transform), torch.angle(forward_transform)
+        with torch.amp.autocast('cuda', enabled=False):
+            x = input_data.float()
+            forward_transform = torch.stft(
+                x,
+                self.filter_length, self.hop_length, self.win_length,
+                window=self.window.to(device=x.device, dtype=torch.float32),
+                return_complex=True)
+            return torch.abs(forward_transform), torch.angle(forward_transform)
 
     def inverse(self, magnitude, phase):
-        inverse_transform = torch.istft(
-            magnitude * torch.exp(phase * 1j),
-            self.filter_length, self.hop_length, self.win_length, window=self.window.to(magnitude.device))
-        return inverse_transform.unsqueeze(-2)  # unsqueeze to stay consistent with conv_transpose1d implementation
+        with torch.amp.autocast('cuda', enabled=False):
+            mag = magnitude.float()
+            ph = phase.float()
+            inverse_transform = torch.istft(
+                mag * torch.exp(ph * 1j),
+                self.filter_length, self.hop_length, self.win_length,
+                window=self.window.to(device=mag.device, dtype=torch.float32))
+            return inverse_transform.unsqueeze(-2)  # unsqueeze to stay consistent with conv_transpose1d implementation
 
     def forward(self, input_data):
         self.magnitude, self.phase = self.transform(input_data)

@@ -81,7 +81,7 @@ def get_voices():
 
 @gpu_decorator
 def run_neural_synthesis(text, voice, lang, speed, emotion=None):
-    return engine.synthesize_to_file(text=text, voice=voice, lang=lang, speed=speed, emotion=emotion)
+    return engine.synthesize_to_bytes(text=text, voice=voice, lang=lang, speed=speed, emotion=emotion)
 
 @fastapi_app.post("/v1/synthesize")
 def synthesize(req: TTSRequest):
@@ -105,8 +105,7 @@ def synthesize(req: TTSRequest):
             emotion=req.emotion
         )
 
-        with open(metrics["output_path"], "rb") as f:
-            audio_bytes = f.read()
+        audio_bytes = metrics["audio_bytes"]
 
         lat_ms = int(metrics.get("latency_seconds", 0.5) * 1000) if "latency_seconds" in metrics else int(metrics.get("latency_ms", 500))
         dur_sec = metrics.get("duration", metrics.get("duration_seconds", 3.0))
@@ -125,6 +124,11 @@ def synthesize(req: TTSRequest):
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Inference error: {str(e)}")
 
+@gpu_decorator
+def run_neural_stream(text, voice, lang, speed, emotion=None):
+    for chunk in engine.synthesize_stream(text=text, voice=voice, lang=lang, speed=speed, emotion=emotion):
+        yield chunk
+
 @fastapi_app.post("/v1/stream")
 def stream(req: TTSRequest):
     text_content = req.text
@@ -139,7 +143,7 @@ def stream(req: TTSRequest):
     lang = req.language or req.target_language_code
 
     def audio_generator():
-        for chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
+        for chunk in run_neural_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
             yield chunk
 
     return StreamingResponse(

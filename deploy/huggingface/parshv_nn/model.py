@@ -97,7 +97,7 @@ class DhvaniModel(torch.nn.Module):
         pred_aln_trg = torch.zeros((input_ids.shape[1], indices.shape[0]), device=self.device)
         pred_aln_trg[indices, torch.arange(indices.shape[0])] = 1
         pred_aln_trg = pred_aln_trg.unsqueeze(0).to(self.device)
-        en = d.transpose(-1, -2) @ pred_aln_trg
+        en = d.transpose(-1, -2) @ pred_aln_trg.to(dtype=d.dtype)
         F0_pred, N_pred = self.predictor.F0Ntrain(en, s)
 
         # Context-aware dynamic prosodic pitch inflection
@@ -107,17 +107,17 @@ class DhvaniModel(torch.nn.Module):
             tail_frames = min(22, max(4, total_frames // 4))
             if clean_p.endswith('?'):
                 # Interrogative rising pitch inflection (+16%) on final syllable
-                ramp = torch.linspace(1.0, 1.16, tail_frames, device=self.device)
+                ramp = torch.linspace(1.0, 1.16, tail_frames, device=self.device, dtype=F0_pred.dtype)
                 F0_pred = F0_pred.clone()
                 F0_pred[:, -tail_frames:] *= ramp
             elif clean_p.endswith(('.', '।', '!')):
                 # Declarative natural sentence-final pitch decay (-10%)
-                ramp = torch.linspace(1.0, 0.90, tail_frames, device=self.device)
+                ramp = torch.linspace(1.0, 0.90, tail_frames, device=self.device, dtype=F0_pred.dtype)
                 F0_pred = F0_pred.clone()
                 F0_pred[:, -tail_frames:] *= ramp
 
         t_en = self.text_encoder(input_ids, input_lengths, text_mask)
-        asr = t_en @ pred_aln_trg
+        asr = t_en @ pred_aln_trg.to(dtype=t_en.dtype)
         audio = self.decoder(asr, F0_pred, N_pred, ref_s[:, :128]).squeeze()
         return audio, pred_dur
 

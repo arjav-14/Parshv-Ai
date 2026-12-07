@@ -283,5 +283,163 @@ export async function synthesizeSpeech({ text, voice, language, emotion, speed }
     duration,
     voiceId,
     quotaRemaining,
+    streamedLive: false,
+  }
+}
+
+function buildWavBlobFromPcm(pcmChunks, sampleRate = 24000) {
+  let totalBytes = 0
+  for (const c of pcmChunks) totalBytes += c.byteLength
+
+  const buffer = new ArrayBuffer(44 + totalBytes)
+  const view = new DataView(buffer)
+
+  const writeStr = (offset, str) => {
+    for (let i = 0; i < str.length; i++) view.setUint8(offset + i, str.charCodeAt(i))
+  }
+
+  writeStr(0, 'RIFF')
+  view.setUint32(4, 36 + totalBytes, true)
+  writeStr(8, 'WAVE')
+  writeStr(12, 'fmt ')
+  view.setUint32(16, 16, true)        // PCM subchunk size
+  view.setUint16(20, 1, true)         // PCM format
+  view.setUint16(22, 1, true)         // Mono
+  view.setUint32(24, sampleRate, true)
+  view.setUint32(28, sampleRate * 2, true)
+  view.setUint16(32, 2, true)
+  view.setUint16(34, 16, true)
+  writeStr(36, 'data')
+  view.setUint32(40, totalBytes, true)
+
+  const out = new Uint8Array(buffer, 44)
+  let offset = 0
+  for (const c of pcmChunks) {
+    out.set(c, offset)
+    offset += c.byteLength
+  }
+  return new Blob([buffer], { type: 'audio/wav' })
+}
+
+export async function synthesizeSpeechStream({ text, voice, language, emotion, speed, onFirstAudio, onQuota }) {
+  const finalText = emotion ? `[${emotion}]${text}[/${emotion}]` : text
+  const t0 = performance.now()
+
+  const res = await fetch('/v1/tts/stream', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      ...getAuthHeaders()
+    },
+    body: JSON.stringify({
+      text: finalText,
+      voice: voice || 'diya',
+      language: language || null,
+      speed: Number(speed) || 1.0,
+    }),
+  })
+
+  if (!res.ok) {
+    let errDetail = `Server error ${res.status}`
+    try {
+      const errJson = await res.json()
+      errDetail = errJson.detail || errDetail
+    } catch (_) {}
+    throw new Error(errDetail)
+  }
+
+  const voiceId = res.headers.get('X-Voice-Id') || voice
+  const quotaHeader = res.headers.get('X-Quota-Remaining')
+  const quotaRemaining = quotaHeader !== null && quotaHeader !== '' ? Number(quotaHeader) : null
+  if (onQuota && quotaRemaining !== null && !isNaN(quotaRemaining)) {
+    onQuota(quotaRemaining)
+  }
+
+  const AudioCtx = window.AudioContext || window.webkitAudioContext
+  if (!res.body?.getReader || !AudioCtx) {
+    return synthesizeSpeech({ text, voice, language, emotion, speed })
+  }
+
+  const ctx = new AudioCtx({ sampleRate: 24000 })
+  if (ctx.state === 'suspended') {
+    await ctx.resume().catch(() => {})
+  }
+
+  const reader = res.body.getReader()
+  const pcmChunks = []
+  let carryByte = null
+  let nextPlayTime = ctx.currentTime + 0.03
+  let firstChunkMs = null
+  let totalSamples = 0
+
+  try {
+    while (true) {
+      const { done, value } = await reader.read()
+      if (done) break
+      if (!value || value.byteLength === 0) continue
+
+      pcmChunks.push(value)
+
+      // Align to 2-byte int16 frames
+      let combined = value
+      if (carryByte !== null) {
+        combined = new Uint8Array(value.byteLength + 1)
+        combined[0] = carryByte
+        combined.set(value, 1)
+        carryByte = null
+      }
+      if (combined.byteLength % 2 !== 0) {
+        carryByte = combined[combined.byteLength - 1]
+        combined = combined.subarray(0, combined.byteLength - 1)
+      }
+
+      const numSamples = combined.byteLength >> 1
+      if (numSamples === 0) continue
+
+      if (firstChunkMs === null) {
+        firstChunkMs = Math.round(performance.now() - t0)
+        if (onFirstAudio) onFirstAudio(firstChunkMs)
+      }
+
+      const int16 = new Int16Array(combined.buffer, combined.byteOffset, numSamples)
+      const audioBuf = ctx.createBuffer(1, numSamples, 24000)
+      const channelData = audioBuf.getChannelData(0)
+      for (let i = 0; i < numSamples; i++) {
+        channelData[i] = int16[i] / 32768.0
+      }
+
+      const src = ctx.createBufferSource()
+      src.buffer = audioBuf
+      src.connect(ctx.destination)
+      const startAt = Math.max(ctx.currentTime + 0.01, nextPlayTime)
+      src.start(startAt)
+      nextPlayTime = startAt + audioBuf.duration
+      totalSamples += numSamples
+    }
+
+    if (totalSamples === 0) {
+      await ctx.close().catch(() => {})
+      return synthesizeSpeech({ text, voice, language, emotion, speed })
+    }
+  } catch (_) {
+    await ctx.close().catch(() => {})
+    return synthesizeSpeech({ text, voice, language, emotion, speed })
+  }
+
+  const totalMs = Math.round(performance.now() - t0)
+  const duration = totalSamples / 24000
+  const rtf = duration > 0 ? (totalMs / 1000 / duration).toFixed(2) : '0.2'
+  const audioBlob = buildWavBlobFromPcm(pcmChunks, 24000)
+  const audioUrl = URL.createObjectURL(audioBlob)
+
+  return {
+    audioBlob,
+    audioUrl,
+    latencyMs: firstChunkMs ?? totalMs,
+    rtf: `${rtf}x`,
+    duration,
+    voiceId,
+    quotaRemaining,
+    streamedLive: true,
   }
 }

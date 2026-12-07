@@ -377,7 +377,9 @@ class DhvaniPipeline:
         voice: Optional[str] = None,
         speed: Union[float, Callable[[int], float]] = 1,
         split_pattern: Optional[str] = r'\n+',
-        model: Optional[DhvaniModel] = None
+        model: Optional[DhvaniModel] = None,
+        chunk_size: int = 400,
+        stream_sentences: bool = False
     ) -> Generator['DhvaniPipeline.Result', None, None]:
         model = model or self.model
         if model and voice is None:
@@ -410,9 +412,7 @@ class DhvaniPipeline:
             
             # Non-English processing with chunking
             else:
-                # Split long text into smaller chunks (roughly 400 characters each)
-                # Using sentence boundaries when possible
-                chunk_size = 400
+                # Split long text into smaller chunks (sentence/clause boundaries)
                 chunks = []
                 
                 # Try to split on sentence boundaries first (including Devanagari danda । and ॥)
@@ -443,7 +443,13 @@ class DhvaniPipeline:
                             chunks.append(sub_chunk.strip())
                         continue
 
-                    if len(current_chunk) + len(sentence) <= chunk_size:
+                    if stream_sentences:
+                        if current_chunk:
+                            chunks.append(current_chunk.strip())
+                            current_chunk = ""
+                        if sentence.strip():
+                            chunks.append(sentence.strip())
+                    elif len(current_chunk) + len(sentence) <= chunk_size:
                         current_chunk += sentence
                     else:
                         if current_chunk:
