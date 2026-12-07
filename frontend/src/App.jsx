@@ -15,9 +15,29 @@ import AuthModal from './components/AuthModal.jsx'
 import { checkServerHealth, getStoredUser, fetchCurrentUser, logoutUser } from './api.js'
 import { Sparkles, Sliders, Volume2, ShieldCheck, Zap, LogIn, Lock, ArrowUpRight } from 'lucide-react'
 
+const ROUTE_TO_PAGE = {
+  '/': 'home',
+  '/admin': 'admin',
+  '/dashboard': 'apikeys',
+  '/playground': 'playground',
+  '/voices': 'voices',
+  '/models': 'models',
+  '/products': 'products',
+  '/usage': 'usage',
+  '/apikeys': 'apikeys',
+  '/developers': 'docs',
+  '/contact': 'contact',
+  '/settings': 'settings',
+}
+
+function getInitialPage() {
+  if (typeof window === 'undefined') return 'home'
+  const path = window.location.pathname.toLowerCase().replace(/\/+$/, '') || '/'
+  return ROUTE_TO_PAGE[path] || 'home'
+}
+
 export default function App() {
-  // First the landing page comes by default!
-  const [activePage, setActivePage] = useState('home')
+  const [activePage, setActivePageState] = useState(() => getInitialPage())
   const [selectedVoice, setSelectedVoice] = useState('diya')
   const [serverStatus, setServerStatus] = useState(null)
   const [currentUser, setCurrentUser] = useState(() => getStoredUser())
@@ -26,22 +46,48 @@ export default function App() {
   const [isAuthOpen, setIsAuthOpen] = useState(false)
   const [authMode, setAuthMode] = useState('login')
 
+  function setActivePage(page) {
+    setActivePageState(page)
+    if (typeof window !== 'undefined') {
+      const targetPath = page === 'home' ? '/' : (page === 'docs' ? '/developers' : `/${page}`)
+      if (window.location.pathname !== targetPath) {
+        window.history.replaceState(null, '', targetPath)
+      }
+    }
+  }
+
   useEffect(() => {
     checkServerHealth().then((data) => setServerStatus(data))
     const interval = setInterval(() => {
       checkServerHealth().then((data) => setServerStatus(data))
     }, 15000)
 
-    // Check existing stored session silently without blocking landing page
+    // Verify existing stored session silently
     fetchCurrentUser().then((u) => {
       if (u) {
         setCurrentUser(u)
         setCredits(u.credits)
+      } else {
+        setCurrentUser(null)
       }
     })
 
     return () => clearInterval(interval)
   }, [])
+
+  function handleCreditsUpdate(newBalance) {
+    if (typeof newBalance === 'number' && !isNaN(newBalance)) {
+      setCredits(newBalance)
+      setCurrentUser((prev) => {
+        if (!prev) return prev
+        const updated = { ...prev, credits: newBalance }
+        try {
+          localStorage.setItem('parshv_user', JSON.stringify(updated))
+        } catch (_) {}
+        return updated
+      })
+    }
+  }
 
   function handleTopupSuccess(amount) {
     const addition = amount >= 1000 ? amount : amount * 1000
@@ -61,6 +107,10 @@ export default function App() {
   async function handleLogout() {
     await logoutUser()
     setCurrentUser(null)
+    setCredits(5000)
+    if (activePage === 'admin') {
+      setActivePage('home')
+    }
   }
 
   const isServerOnline = serverStatus && serverStatus.status !== 'offline'
@@ -239,11 +289,13 @@ export default function App() {
                   onOpenVoicesPage={() => setActivePage('voices')}
                   currentUser={currentUser}
                   onOpenAuth={() => { setAuthMode('login'); setIsAuthOpen(true); }}
+                  onCreditsUpdate={handleCreditsUpdate}
+                  onOpenTopup={() => setIsTopupOpen(true)}
                 />
               )}
 
               {/* Models Specification */}
-              {activePage === 'models' && <ModelsPage />}
+              {activePage === 'models' && <ModelsPage setActivePage={setActivePage} />}
 
               {/* Voices Catalog */}
               {activePage === 'voices' && (
@@ -261,6 +313,8 @@ export default function App() {
                     credits={credits}
                     onOpenTopup={() => setIsTopupOpen(true)}
                     initialTab="logs"
+                    currentUser={currentUser}
+                    onOpenAuth={() => { setAuthMode('login'); setIsAuthOpen(true); }}
                   />
                 </div>
               )}
@@ -271,7 +325,9 @@ export default function App() {
                   <DeveloperPortal
                     credits={credits}
                     onOpenTopup={() => setIsTopupOpen(true)}
-                    initialTab="keys"
+                    initialTab="apikeys"
+                    currentUser={currentUser}
+                    onOpenAuth={() => { setAuthMode('login'); setIsAuthOpen(true); }}
                   />
                 </div>
               )}
@@ -283,13 +339,18 @@ export default function App() {
                     credits={credits}
                     onOpenTopup={() => setIsTopupOpen(true)}
                     initialTab="overview"
+                    currentUser={currentUser}
+                    onOpenAuth={() => { setAuthMode('login'); setIsAuthOpen(true); }}
                   />
                 </div>
               )}
 
               {/* Admin Dashboard */}
               {activePage === 'admin' && (
-                <AdminDashboard />
+                <AdminDashboard
+                  currentUser={currentUser}
+                  onOpenAuth={() => { setAuthMode('login'); setIsAuthOpen(true); }}
+                />
               )}
 
               {/* Settings Tab */}

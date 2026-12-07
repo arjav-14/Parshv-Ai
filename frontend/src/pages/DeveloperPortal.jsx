@@ -4,9 +4,9 @@ import {
   Activity, ShieldCheck, Zap, ExternalLink, Play, Radio, 
   Layers, HardDrive, PhoneCall, Sparkles, BookOpen, AlertCircle
 } from 'lucide-react'
-import { VOICES } from '../api.js'
+import { VOICES, getAuthHeaders } from '../api.js'
 
-export default function DeveloperPortal({ credits, onOpenTopup, initialTab = 'overview' }) {
+export default function DeveloperPortal({ credits, onOpenTopup, initialTab = 'overview', currentUser, onOpenAuth }) {
   const [activeTab, setActiveTab] = useState(initialTab)
   
   useEffect(() => {
@@ -26,23 +26,22 @@ export default function DeveloperPortal({ credits, onOpenTopup, initialTab = 'ov
   const [testLatency, setTestLatency] = useState(null)
   const [testError, setTestError] = useState(null)
 
-  // Recent logs
-  const [auditLogs, setAuditLogs] = useState([
-    { id: 'req_84f1', time: 'Just now', voice: 'diya (Hindi)', chars: 42, latency: '298 ms', rtf: '22.8×', status: '200 OK' },
-    { id: 'req_91b2', time: '2 mins ago', voice: 'siya (Marathi)', chars: 56, latency: '340 ms', rtf: '23.4×', status: '200 OK' },
-    { id: 'req_32c0', time: '5 mins ago', voice: 'tara (English)', chars: 78, latency: '315 ms', rtf: '23.1×', status: '200 OK' },
-    { id: 'req_14a9', time: '12 mins ago', voice: 'karan (Hindi)', chars: 110, latency: '420 ms', rtf: '21.9×', status: '200 OK' },
-  ])
+  const [auditLogs, setAuditLogs] = useState([])
 
   useEffect(() => {
-    fetchKeys()
-    fetchAuditLogs()
-  }, [])
+    if (currentUser) {
+      fetchKeys()
+      fetchAuditLogs()
+    } else {
+      setKeys([])
+      setAuditLogs([])
+    }
+  }, [currentUser])
 
   async function fetchKeys() {
     setLoadingKeys(true)
     try {
-      const res = await fetch('/v1/admin/keys')
+      const res = await fetch('/v1/user/keys', { headers: getAuthHeaders() })
       if (res.ok) {
         const data = await res.json()
         setKeys(data.keys || [])
@@ -53,24 +52,26 @@ export default function DeveloperPortal({ credits, onOpenTopup, initialTab = 'ov
 
   async function fetchAuditLogs() {
     try {
-      const res = await fetch('/v1/admin/logs')
+      const res = await fetch('/v1/user/usage', { headers: getAuthHeaders() })
       if (res.ok) {
         const data = await res.json()
-        if (data.logs && data.logs.length > 0) {
-          setAuditLogs(data.logs)
-        }
+        setAuditLogs(data.history || [])
       }
     } catch (_) {}
   }
 
   async function handleCreateKey(e) {
     e.preventDefault()
+    if (!currentUser && onOpenAuth) {
+      onOpenAuth()
+      return
+    }
     if (!newKeyName.trim()) return
 
     try {
-      const res = await fetch('/v1/admin/keys', {
+      const res = await fetch('/v1/user/keys', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ name: newKeyName, quota: Number(newKeyQuota) })
       })
       if (res.ok) {
@@ -82,21 +83,35 @@ export default function DeveloperPortal({ credits, onOpenTopup, initialTab = 'ov
     } catch (_) {}
   }
 
+  async function handleRevokeKey(keyId) {
+    if (!confirm(`Revoke API key ${keyId}?`)) return
+    try {
+      const res = await fetch(`/v1/user/keys/${keyId}`, {
+        method: 'DELETE',
+        headers: getAuthHeaders()
+      })
+      if (res.ok) fetchKeys()
+    } catch (_) {}
+  }
+
   function copyToClipboard(val, id) {
     navigator.clipboard.writeText(val)
     setCopiedId(id)
     setTimeout(() => setCopiedId(null), 2000)
   }
 
-  // Active key token for code generation
-  const activeKeyStr = keys.find(k => k.status === 'active')?.key || 'parshv_live_xxxxxxxxxxxxxxxxxxxx'
+  // Active key token & base URL for code generation
+  const realActiveKey = keys.find(k => k.status === 'active')?.key
+  const activeKeyStr = realActiveKey || 'parshv_live_xxxxxxxxxxxxxxxxxxxx'
+  const baseUrl = typeof window !== 'undefined' ? window.location.origin : 'https://parshv-ai.onrender.com'
+  const selectedVoiceLang = VOICES.find(v => v.id === selectedVoice)?.lang || 'hi'
 
   // Code snippets (Supporting standard REST formats)
   const codeSnippets = {
     python: `# Install: pip install requests
 import requests
 
-url = "http://localhost:8000/v1/tts/synthesize"
+url = "${baseUrl}/v1/tts/synthesize"
 headers = {
     "api-subscription-key": "${activeKeyStr}",
     "Content-Type": "application/json"
@@ -104,7 +119,7 @@ headers = {
 payload = {
     "text": "${testText}",
     "voice": "${selectedVoice}",
-    "language": "hi",
+    "language": "${selectedVoiceLang}",
     "speed": 1.0
 }
 
@@ -116,12 +131,12 @@ with open("parshv_speech.wav", "wb") as f:
 print(f"Latency: {response.headers.get('X-Inference-Latency-Ms')} ms")
 print(f"Real-Time Factor: {response.headers.get('X-Real-Time-Factor')}x")`,
 
-    curl: `curl -X POST "http://localhost:8000/v1/tts/synthesize" \\
+    curl: `curl -X POST "${baseUrl}/v1/tts/synthesize" \\
   -H "api-subscription-key: ${activeKeyStr}" \\
   -H "Content-Type: application/json" \\
   -d '{
     "inputs": ["${testText}"],
-    "target_language_code": "hi-IN",
+    "target_language_code": "${selectedVoiceLang}-IN",
     "speaker": "${selectedVoice}",
     "pace": 1.0
   }' \\
@@ -132,11 +147,11 @@ import axios from 'axios';
 import fs from 'fs';
 
 const response = await axios.post(
-  'http://localhost:8000/v1/tts/synthesize',
+  '${baseUrl}/v1/tts/synthesize',
   {
     text: "${testText}",
     voice: "${selectedVoice}",
-    language: "hi",
+    language: "${selectedVoiceLang}",
     speed: 1.0
   },
   {
@@ -149,52 +164,39 @@ const response = await axios.post(
 );
 
 fs.writeFileSync('output.wav', Buffer.from(response.data));
-console.log('Audio saved! Latency:', response.headers['x-inference-latency-ms'], 'ms');`,
-
-    quickstart_requests: `# Quick Start with requests:
-import requests
-
-url = "http://localhost:8000/v1/tts/synthesize"
-headers = {
-    "Authorization": "Bearer ${activeKeyStr}",
-    "Content-Type": "application/json"
-}
-payload = {
-    "text": "${testText}",
-    "language": "hi",
-    "voice": "${selectedVoice}",
-    "speed": 1.0
-}
-
-resp = requests.post(url, headers=headers, json=payload)
-with open("parshv_speech.wav", "wb") as f:
-    f.write(resp.content)`
+console.log('Audio saved! Latency:', response.headers['x-inference-latency-ms'], 'ms');`
   }
 
   // Interactive Test Run
   async function runInteractiveTest() {
+    if (!currentUser && !realActiveKey) {
+      if (onOpenAuth) onOpenAuth()
+      return
+    }
     setTestLoading(true)
     setTestError(null)
     setTestAudioUrl(null)
     const t0 = performance.now()
 
     try {
+      const reqHeaders = { 'Content-Type': 'application/json', ...getAuthHeaders() }
+      if (realActiveKey && !reqHeaders.Authorization) {
+        reqHeaders['api-subscription-key'] = realActiveKey
+      }
       const res = await fetch('/v1/tts/synthesize', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'api-subscription-key': activeKeyStr
-        },
+        headers: reqHeaders,
         body: JSON.stringify({
           text: testText,
           voice: selectedVoice,
-          language: 'hi',
+          language: selectedVoiceLang,
           speed: 1.0
         })
       })
 
       if (!res.ok) {
-        throw new Error(`HTTP Error ${res.status}`)
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.detail || `HTTP Error ${res.status}`)
       }
 
       const lat = res.headers.get('X-Inference-Latency-Ms') || Math.round(performance.now() - t0)
@@ -283,12 +285,12 @@ with open("parshv_speech.wav", "wb") as f:
           {/* Top Metrics Cards */}
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
             <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
-              <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Credit Balance</span>
+              <span className="text-xs font-bold text-zinc-500 uppercase tracking-wider">Character Quota</span>
               <div className="mt-2 flex items-baseline gap-1.5">
-                <span className="text-3xl font-black text-orange-600">₹{credits.toFixed(2)}</span>
-                <span className="text-xs text-zinc-400 font-medium">INR</span>
+                <span className="text-3xl font-black text-orange-600">{Math.round(credits || 0).toLocaleString()}</span>
+                <span className="text-xs text-zinc-400 font-medium">chars</span>
               </div>
-              <span className="text-[11px] text-zinc-500 mt-1 block">≈ {(credits * 5000).toLocaleString()} characters remaining</span>
+              <span className="text-[11px] text-zinc-500 mt-1 block">≈ {Math.max(1, Math.round((credits || 0) / 750))} mins of 24 kHz speech</span>
             </div>
 
             <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
@@ -347,7 +349,7 @@ with open("parshv_speech.wav", "wb") as f:
           <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-hidden">
             <div className="px-6 py-4 border-b border-zinc-200 bg-zinc-50 flex items-center justify-between">
               <h3 className="font-bold text-sm text-zinc-950">Active Production API Endpoints</h3>
-              <span className="text-xs font-mono text-zinc-500">Base URL: http://localhost:8000</span>
+              <span className="text-xs font-mono text-zinc-500">Base URL: {baseUrl}</span>
             </div>
             <div className="divide-y divide-zinc-100 text-xs">
               <div className="p-4 sm:px-6 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
@@ -515,11 +517,15 @@ with open("parshv_speech.wav", "wb") as f:
                           </div>
                         </td>
                         <td className="px-6 py-4">
-                          <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold border ${
+                            k.status === 'active'
+                              ? 'bg-emerald-50 text-emerald-700 border-emerald-200'
+                              : 'bg-red-50 text-red-700 border-red-200'
+                          }`}>
                             {k.status}
                           </span>
                         </td>
-                        <td className="px-6 py-4 text-right">
+                        <td className="px-6 py-4 text-right space-x-2">
                           <button
                             onClick={() => copyToClipboard(k.key, k.id)}
                             className="px-3 py-1 rounded-lg btn-modern-secondary text-[11px] font-semibold inline-flex items-center gap-1"
@@ -527,6 +533,14 @@ with open("parshv_speech.wav", "wb") as f:
                             {copiedId === k.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
                             <span>{copiedId === k.id ? 'Copied' : 'Copy'}</span>
                           </button>
+                          {k.status === 'active' && (
+                            <button
+                              onClick={() => handleRevokeKey(k.id)}
+                              className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 text-[11px] font-semibold"
+                            >
+                              Revoke
+                            </button>
+                          )}
                         </td>
                       </tr>
                     )
@@ -707,21 +721,29 @@ with open("parshv_speech.wav", "wb") as f:
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100">
-                {auditLogs.map((l, idx) => (
-                  <tr key={idx} className="hover:bg-zinc-50/50">
-                    <td className="px-6 py-3.5 font-mono text-zinc-500">{l.id}</td>
-                    <td className="px-6 py-3.5 text-zinc-600">{l.time}</td>
-                    <td className="px-6 py-3.5 font-bold text-zinc-900">{l.voice}</td>
-                    <td className="px-6 py-3.5 text-zinc-700">{l.characters || l.chars} chars</td>
-                    <td className="px-6 py-3.5 font-mono text-orange-600 font-bold">{l.latency_ms ? `${l.latency_ms} ms` : l.latency}</td>
-                    <td className="px-6 py-3.5 text-zinc-600">{l.rtf}</td>
-                    <td className="px-6 py-3.5 text-right">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
-                        {l.status}
-                      </span>
+                {auditLogs.length === 0 ? (
+                  <tr>
+                    <td colSpan={7} className="px-6 py-8 text-center text-zinc-400">
+                      {currentUser ? 'No requests logged yet. Generate speech in Studio to see live telemetry.' : 'Sign in to view your API request history.'}
                     </td>
                   </tr>
-                ))}
+                ) : (
+                  auditLogs.map((l, idx) => (
+                    <tr key={idx} className="hover:bg-zinc-50/50">
+                      <td className="px-6 py-3.5 font-mono text-zinc-500">{l.id}</td>
+                      <td className="px-6 py-3.5 text-zinc-600">{l.timestamp || l.time || 'now'}</td>
+                      <td className="px-6 py-3.5 font-bold text-zinc-900">{l.voice}</td>
+                      <td className="px-6 py-3.5 text-zinc-700">{l.characters ?? l.char_count ?? l.chars ?? 0} chars</td>
+                      <td className="px-6 py-3.5 font-mono text-orange-600 font-bold">{l.latency_ms ? `${l.latency_ms} ms` : l.latency}</td>
+                      <td className="px-6 py-3.5 text-zinc-600">{l.rtf}</td>
+                      <td className="px-6 py-3.5 text-right">
+                        <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                          {l.status || '200 OK'}
+                        </span>
+                      </td>
+                    </tr>
+                  ))
+                )}
               </tbody>
             </table>
           </div>
@@ -752,7 +774,7 @@ with open("parshv_speech.wav", "wb") as f:
                 <div className="p-3 bg-zinc-900 rounded-lg text-zinc-100 font-mono text-[11px] leading-relaxed overflow-x-auto">
                   <pre>{`import requests
 
-url = "http://localhost:8000/v1/tts/stream"
+url = "${baseUrl}/v1/tts/stream"
 headers = {"api-subscription-key": "${activeKeyStr}"}
 payload = {
     "text": "नमस्ते! यह लाइव स्ट्रीमिंग ऑडियो है।",

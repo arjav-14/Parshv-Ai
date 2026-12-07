@@ -301,7 +301,7 @@ export default function TopupModal({ isOpen, onClose, onTopupSuccess, currentUse
                 )}
               </button>
               <p className="text-[10px] text-center text-zinc-400 mt-2">
-                Instant starter quota automatically added to eligible accounts on submission.
+                Your application is sent to administrators and credited upon approval.
               </p>
             </div>
 

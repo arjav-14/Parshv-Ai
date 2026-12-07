@@ -1,4 +1,4 @@
-import React, { useState } from 'react'
+import React, { useState, useEffect } from 'react'
 import { 
   X, Lock, Mail, User, ArrowRight, ShieldCheck, 
   Sparkles, AlertCircle, Eye, EyeOff, CheckCircle2 
@@ -14,6 +14,14 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState(null)
   const [successMsg, setSuccessMsg] = useState(null)
+
+  useEffect(() => {
+    if (isOpen) {
+      setMode(initialMode || 'login')
+      setError(null)
+      setSuccessMsg(null)
+    }
+  }, [initialMode, isOpen])
 
   if (!isOpen) return null
 
@@ -40,26 +48,20 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
         setTimeout(() => {
           onAuthSuccess(data.user)
           onClose()
-        }, 600)
+        }, 500)
       } else {
         const data = await registerUser(name.trim(), email.trim(), password)
         setSuccessMsg('Account created with 5,000 complimentary credits!')
         setTimeout(() => {
           onAuthSuccess(data.user)
           onClose()
-        }, 800)
+        }, 700)
       }
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your credentials.')
     } finally {
       setLoading(false)
     }
-  }
-
-  function handleDemoLogin() {
-    setEmail('admin@parshvai.com')
-    setPassword('parshv2026')
-    setError(null)
   }
 
   return (
@@ -179,15 +181,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialMode 
           <div>
             <div className="flex items-center justify-between mb-1.5">
               <label className="text-xs font-bold text-zinc-700">Password</label>
-              {mode === 'login' && (
-                <button
-                  type="button"
-                  onClick={handleDemoLogin}
-                  className="text-[11px] font-bold text-orange-600 hover:text-orange-700 underline"
-                >
-                  Fill Admin Demo Credentials
-                </button>
-              )}
             </div>
             <div className="relative">
               <Lock className="w-4 h-4 text-zinc-400 absolute left-3.5 top-1/2 -translate-y-1/2" />

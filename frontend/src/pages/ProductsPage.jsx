@@ -1,5 +1,6 @@
 import React from 'react'
 import { Volume2, Radio, ArrowRight } from 'lucide-react'
+import { VOICES } from '../api.js'
 
 export default function ProductsPage({ setActivePage }) {
   const products = [
@@ -7,10 +8,10 @@ export default function ProductsPage({ setActivePage }) {
       icon: <Volume2 className="w-6 h-6 text-orange-600" />,
       title: 'Parshv-TTS (Speech Synthesis)',
       badge: 'Active Production',
-      desc: 'High-speed 24 kHz neural text-to-speech for Hindi, Marathi, and English. Generates complete studio-grade WAV audio across 7 verified personas with emotion modulation.',
+      desc: `High-speed 24 kHz neural text-to-speech for Hindi, Marathi, and English. Generates complete studio-grade WAV audio across ${VOICES.length} verified personas with emotion modulation.`,
       features: [
         '24 kHz Studio Audio Output',
-        '7 Curated Indian Voice Personas',
+        `${VOICES.length} Curated Indian Voice Personas`,
         'Devanagari Anusvara & Nukta Normalizer',
         'Standard REST & Low-Latency Streaming APIs'
       ],

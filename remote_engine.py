@@ -46,7 +46,9 @@ class RemoteParshvEngine:
             {"speaker_id": "tara", "name": "Tara (तारा)", "persona": "Corporate Broadcast", "gender": "Female", "language": "en", "sample_rate": 24000},
             {"speaker_id": "siya", "name": "Siya (सिया)", "persona": "Empathetic Concierge", "gender": "Female", "language": "mr", "sample_rate": 24000},
             {"speaker_id": "anvi", "name": "Anvi (अन्वी)", "persona": "Melodic Storyteller", "gender": "Female", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "meera", "name": "Meera (मीरा)", "persona": "Youthful Podcast Host", "gender": "Female", "language": "hi", "sample_rate": 24000},
             {"speaker_id": "karan", "name": "Karan (करण)", "persona": "Warm Storyteller", "gender": "Male", "language": "hi", "sample_rate": 24000},
+            {"speaker_id": "kabir", "name": "Kabir (कबीर)", "persona": "Cinematic Narrator", "gender": "Male", "language": "hi", "sample_rate": 24000},
             {"speaker_id": "daksh", "name": "Daksh (दक्ष)", "persona": "Punchy Commercial", "gender": "Male", "language": "hi", "sample_rate": 24000},
             {"speaker_id": "reyansh", "name": "Reyansh (रेयांश)", "persona": "Executive Leader", "gender": "Male", "language": "en", "sample_rate": 24000},
         ]

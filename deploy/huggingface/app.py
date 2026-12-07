@@ -80,8 +80,8 @@ def get_voices():
     }
 
 @gpu_decorator
-def run_neural_synthesis(text, voice, lang, speed):
-    return engine.synthesize_to_file(text=text, voice=voice, lang=lang, speed=speed)
+def run_neural_synthesis(text, voice, lang, speed, emotion=None):
+    return engine.synthesize_to_file(text=text, voice=voice, lang=lang, speed=speed, emotion=emotion)
 
 @fastapi_app.post("/v1/synthesize")
 def synthesize(req: TTSRequest):
@@ -101,7 +101,8 @@ def synthesize(req: TTSRequest):
             text=text_content,
             voice=voice,
             lang=lang,
-            speed=speed
+            speed=speed,
+            emotion=req.emotion
         )
 
         with open(metrics["output_path"], "rb") as f:
@@ -138,7 +139,7 @@ def stream(req: TTSRequest):
     lang = req.language or req.target_language_code
 
     def audio_generator():
-        for chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed):
+        for chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
             yield chunk
 
     return StreamingResponse(
@@ -166,7 +167,7 @@ with gr.Blocks(title="Parshv AI - Neural Voice Studio", theme=gr.themes.Soft()) 
                 lines=3
             )
             voice_select = gr.Dropdown(
-                choices=["diya", "tara", "siya", "anvi", "karan", "daksh", "reyansh"],
+                choices=["diya", "tara", "siya", "anvi", "meera", "karan", "kabir", "daksh", "reyansh"],
                 value="diya",
                 label="Voice Persona"
             )

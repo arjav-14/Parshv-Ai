@@ -3,11 +3,30 @@ import { Building2, Mail, MapPin, Send, CheckCircle2 } from 'lucide-react'
 
 export default function CompanyPage() {
   const [submitted, setSubmitted] = useState(false)
+  const [loading, setLoading] = useState(false)
+  const [errorMsg, setErrorMsg] = useState(null)
   const [formData, setFormData] = useState({ name: '', email: '', company: '', message: '' })
 
-  function handleSubmit(e) {
+  async function handleSubmit(e) {
     e.preventDefault()
-    setSubmitted(true)
+    setLoading(true)
+    setErrorMsg(null)
+    try {
+      const res = await fetch('/v1/contact', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(formData)
+      })
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.detail || 'Failed to send inquiry.')
+      }
+      setSubmitted(true)
+    } catch (err) {
+      setErrorMsg(err.message || 'Network error sending inquiry.')
+    } finally {
+      setLoading(false)
+    }
   }
 
   return (
@@ -60,6 +79,11 @@ export default function CompanyPage() {
               </div>
             ) : (
               <form onSubmit={handleSubmit} className="space-y-4">
+                {errorMsg && (
+                  <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-700 font-semibold">
+                    {errorMsg}
+                  </div>
+                )}
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
                     <label className="block text-xs font-bold text-zinc-700 mb-1">Your Name</label>
@@ -110,10 +134,11 @@ export default function CompanyPage() {
 
                 <button
                   type="submit"
-                  className="w-full py-3 rounded-xl font-bold text-xs bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-2"
+                  disabled={loading}
+                  className="w-full py-3 rounded-xl font-bold text-xs bg-amber-600 hover:bg-amber-700 text-white shadow-sm transition active:scale-95 flex items-center justify-center gap-2 disabled:opacity-50"
                 >
                   <Send className="w-3.5 h-3.5" />
-                  <span>Send Inquiry</span>
+                  <span>{loading ? 'Sending...' : 'Send Inquiry'}</span>
                 </button>
               </form>
             )}

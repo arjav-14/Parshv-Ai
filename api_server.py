@@ -52,7 +52,8 @@ from database import (
     db_get_users, db_get_user_by_email, db_get_user_by_token, db_save_user, db_deduct_user_credits,
     db_get_api_keys, db_get_api_key_by_token, db_save_api_key, db_deduct_key_quota, db_revoke_api_key,
     db_get_quota_requests, db_save_quota_request,
-    db_add_audit_log, db_get_audit_logs
+    db_add_audit_log, db_get_audit_logs,
+    db_save_contact_inquiry, db_get_contact_inquiries
 )
 
 from fastapi.openapi.docs import get_swagger_ui_html, get_redoc_html
@@ -75,7 +76,11 @@ ALLOWED_ORIGINS = [
     "http://127.0.0.1:5173",
     "http://localhost:3000",
     "http://127.0.0.1:3000",
+    "https://parshv-ai.onrender.com",
 ]
+_render_url = os.environ.get("RENDER_EXTERNAL_URL", "").rstrip("/")
+if _render_url and _render_url not in ALLOWED_ORIGINS:
+    ALLOWED_ORIGINS.append(_render_url)
 
 app.add_middleware(
     CORSMiddleware,
@@ -190,36 +195,25 @@ def load_users() -> list:
                 return json.load(f)
         except Exception:
             return []
-    
-    # Initialize default demo admin account
-    default_admin = {
-        "id": "usr_admin01",
-        "name": "Arjav Badjate",
-        "email": "admin@parshvai.com",
-        "password_hash": hash_password("parshv2026"),
-        "role": "admin",
-        "credits": 25000,
-        "token": f"parshv_tok_{secrets.token_hex(24)}",
-        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")
-    }
-    users = [default_admin]
-    save_users(users)
-    return users
+
+    return []
 
 
 def save_users(users: list):
-    """Persists users to Neon PostgreSQL and mirrors to local disk."""
+    """Persists users to Neon PostgreSQL; mirrors to local JSON only if DB is unavailable."""
+    db_saved = False
     try:
-        for u in users:
-            db_save_user(u)
+        if os.environ.get("DATABASE_URL") and users:
+            db_saved = all(db_save_user(u) for u in users)
     except Exception as e:
         print(f"[-] DB save users note: {e}")
 
-    try:
-        with open(USERS_FILE, "w", encoding="utf-8") as f:
-            json.dump(users, f, indent=2)
-    except Exception:
-        pass
+    if not db_saved:
+        try:
+            with open(USERS_FILE, "w", encoding="utf-8") as f:
+                json.dump(users, f, indent=2)
+        except Exception:
+            pass
 
 
 USERS = load_users()
@@ -244,18 +238,20 @@ def load_api_keys() -> list:
 
 
 def save_api_keys(keys: list):
-    """Persists API keys to Neon PostgreSQL and mirrors to local disk."""
+    """Persists API keys to Neon PostgreSQL; mirrors to local JSON only if DB is unavailable."""
+    db_saved = False
     try:
-        for k in keys:
-            db_save_api_key(k)
+        if os.environ.get("DATABASE_URL") and keys:
+            db_saved = all(db_save_api_key(k) for k in keys)
     except Exception as e:
         print(f"[-] DB save api keys note: {e}")
 
-    try:
-        with open(API_KEYS_FILE, "w", encoding="utf-8") as f:
-            json.dump(keys, f, indent=2)
-    except Exception:
-        pass
+    if not db_saved:
+        try:
+            with open(API_KEYS_FILE, "w", encoding="utf-8") as f:
+                json.dump(keys, f, indent=2)
+        except Exception:
+            pass
 
 
 API_KEYS = load_api_keys()
@@ -294,7 +290,7 @@ class LoginRequest(BaseModel):
     password: str = Field(..., example="secret123")
 
 
-ADMIN_SECRET_KEY = os.environ.get("PARSHV_ADMIN_KEY", "parshv_admin_master_secret_2026")
+ADMIN_SECRET_KEY = os.environ.get("ADMIN_SECRET_KEY") or os.environ.get("PARSHV_ADMIN_KEY", "parshv_admin_master_secret_2026")
 
 
 def get_current_user(request: Request) -> dict:
@@ -373,8 +369,8 @@ def verify_api_key(request: Request, character_count: int = 0) -> dict:
     Enforces quota and ensures login/token authentication is strictly required.
     """
     global USERS, API_KEYS
-    USERS = load_users()
-    API_KEYS = load_api_keys()
+    USERS[:] = load_users()
+    API_KEYS[:] = load_api_keys()
 
     auth_header = request.headers.get("Authorization", "").strip()
     user_token = (
@@ -462,10 +458,11 @@ class TTSRequest(BaseModel):
     inputs: Optional[List[str]] = Field(None, json_schema_extra={"example": ["नमस्ते! पारश्व एआई में आपका स्वागत है।"]})
     language: Optional[str] = Field(None, description="Language code: 'hi', 'mr', or 'en'")
     target_language_code: Optional[str] = Field(None, description="Regional language code (e.g. 'hi-IN')")
-    voice: Optional[str] = Field(None, description="Voice ID: diya, tara, siya, karan, daksh, anvi, reyansh")
+    voice: Optional[str] = Field(None, description="Voice ID: diya, tara, siya, anvi, meera, karan, kabir, daksh, reyansh")
     speaker: Optional[str] = Field(None, description="Speaker alias")
     speed: Optional[float] = Field(1.0, ge=0.5, le=2.0, description="Speaking rate multiplier")
     pace: Optional[float] = Field(None, ge=0.5, le=2.0, description="Pace multiplier")
+    emotion: Optional[str] = Field(None, description="Optional emotion tone: neutral, happy, empathetic, urgent, serious, whisper, calm")
 
 
 class LexiconRuleRequest(BaseModel):
@@ -548,6 +545,8 @@ def register_user(req: RegisterRequest, response: Response):
 @app.post("/v1/auth/login")
 def login_user(req: LoginRequest, response: Response):
     """Authenticates existing user credentials and returns session token."""
+    global USERS
+    USERS = load_users()
     email_clean = req.email.strip().lower()
     pw_hash = hash_password(req.password)
 
@@ -563,8 +562,8 @@ def login_user(req: LoginRequest, response: Response):
     if not matched:
         raise HTTPException(status_code=404, detail="No account found with this email. Please register.")
 
-    # Refresh or set token
-    if not matched.get("token"):
+    # Ensure active session token (regenerate if missing or previously revoked)
+    if not matched.get("token") or not str(matched.get("token")).startswith("parshv_tok_"):
         matched["token"] = f"parshv_tok_{secrets.token_hex(24)}"
         save_users(USERS)
 
@@ -620,6 +619,15 @@ def logout_user(request: Request, response: Response):
 @app.api_route("/", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/dashboard", methods=["GET", "HEAD"], response_class=HTMLResponse)
 @app.api_route("/admin", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/playground", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/voices", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/models", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/products", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/usage", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/apikeys", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/developers", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/contact", methods=["GET", "HEAD"], response_class=HTMLResponse)
+@app.api_route("/settings", methods=["GET", "HEAD"], response_class=HTMLResponse)
 def serve_dashboard():
     """Serves the modern Parshv AI React Studio."""
     react_index = os.path.join(FRONTEND_DIST, "index.html")
@@ -687,8 +695,8 @@ def synthesize_audio(req: TTSRequest, request: Request):
         lang = lang.split("-")[0]
 
     # Resolve voice & sanitize
-    ALLOWED_VOICES = {"diya", "tara", "siya", "anvi", "karan", "daksh", "reyansh"}
-    voice = req.voice or req.speaker or "diya"
+    ALLOWED_VOICES = {"diya", "tara", "siya", "anvi", "meera", "karan", "kabir", "daksh", "reyansh"}
+    voice = (req.voice or req.speaker or "diya").lower().strip()
     if voice not in ALLOWED_VOICES:
         voice = "diya"
 
@@ -703,7 +711,8 @@ def synthesize_audio(req: TTSRequest, request: Request):
                 text=text_content,
                 voice=voice,
                 lang=lang,
-                speed=speed_val
+                speed=speed_val,
+                emotion=req.emotion
             )
 
         with open(metrics["output_path"], "rb") as f:
@@ -724,14 +733,16 @@ def synthesize_audio(req: TTSRequest, request: Request):
             TELEMETRY["latencies"].pop(0)
 
         # Audit log entry
+        now_ts = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         log_entry = {
             "id": f"req_{secrets.token_hex(4)}",
-            "timestamp": "Just now",
+            "timestamp": now_ts,
             "key_id": key_info.get("id"),
             "client_key": key_info.get("name", "Active Key"),
             "voice": voice_metric,
             "lang": lang or "en",
             "characters": len(text_content),
+            "char_count": len(text_content),
             "latency_ms": lat_ms,
             "rtf": rtf_metric,
             "status": "200 OK"
@@ -779,7 +790,10 @@ def stream_audio(req: TTSRequest, request: Request):
     if len(text_content) > 5000:
         raise HTTPException(status_code=400, detail="Input exceeds maximum allowed limit of 5,000 characters.")
 
-    voice = req.voice or req.speaker or "diya"
+    ALLOWED_VOICES = {"diya", "tara", "siya", "anvi", "meera", "karan", "kabir", "daksh", "reyansh"}
+    voice = (req.voice or req.speaker or "diya").lower().strip()
+    if voice not in ALLOWED_VOICES:
+        voice = "diya"
     speed = req.pace if req.pace is not None else (req.speed if req.speed is not None else 1.0)
     lang = req.language or req.target_language_code
 
@@ -788,7 +802,7 @@ def stream_audio(req: TTSRequest, request: Request):
     try:
         def audio_generator():
             with GPU_INFERENCE_LOCK:
-                for pcm_chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed):
+                for pcm_chunk in engine.synthesize_stream(text=text_content, voice=voice, lang=lang, speed=speed, emotion=req.emotion):
                     yield pcm_chunk
 
         TELEMETRY["total_requests"] += 1
@@ -797,12 +811,13 @@ def stream_audio(req: TTSRequest, request: Request):
         # Audit log entry
         stream_log = {
             "id": f"stream_{secrets.token_hex(4)}",
-            "timestamp": "Just now",
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "key_id": key_info.get("id"),
             "client_key": key_info.get("name", "Active Key"),
             "voice": voice,
             "lang": lang or "auto",
             "characters": len(text_content),
+            "char_count": len(text_content),
             "latency_ms": 110,
             "rtf": "streaming",
             "status": "200 OK"
@@ -946,6 +961,9 @@ async def transcribe_audio_endpoint(request: Request):
     if not audio_bytes:
         raise HTTPException(status_code=400, detail="Empty audio input provided.")
 
+    if asr_engine is None or getattr(asr_engine, "model", None) is None:
+        raise HTTPException(status_code=503, detail="Parshv-ASR model is not loaded in this gateway environment.")
+
     try:
         result = asr_engine.transcribe(audio_bytes, language=language, initial_prompt=prompt)
 
@@ -955,20 +973,23 @@ async def transcribe_audio_endpoint(request: Request):
         TELEMETRY["total_audio_seconds"] += result["duration_seconds"]
 
         # Audit log entry
-        AUDIT_LOGS.insert(0, {
+        asr_log = {
             "id": f"asr_{secrets.token_hex(4)}",
-            "timestamp": "Just now",
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "key_id": key_info.get("id"),
             "client_key": key_info.get("name", "Active Key"),
             "voice": f"ASR ({result.get('language', 'auto').upper()})",
             "lang": result.get("language", "auto"),
             "characters": len(result["text"]),
+            "char_count": len(result["text"]),
             "latency_ms": result["latency_ms"],
             "rtf": result["real_time_factor"],
             "status": "200 OK"
-        })
+        }
+        AUDIT_LOGS.insert(0, asr_log)
         if len(AUDIT_LOGS) > 30:
             AUDIT_LOGS.pop()
+        db_add_audit_log(asr_log)
 
         return result
     except ValueError as ve:
@@ -996,6 +1017,9 @@ async def translate_text_endpoint(req: TranslateRequest, request: Request):
     if not req.text or not req.text.strip():
         raise HTTPException(status_code=400, detail="Text field cannot be empty.")
 
+    if translate_engine is None:
+        raise HTTPException(status_code=503, detail="Parshv-Translate service is unavailable in this environment.")
+
     try:
         result = translate_engine.translate(
             text=req.text,
@@ -1010,19 +1034,23 @@ async def translate_text_endpoint(req: TranslateRequest, request: Request):
         # Audit log entry
         src_label = result.get('source_language', 'auto').upper()
         tgt_label = result.get('target_language', 'en').upper()
-        AUDIT_LOGS.insert(0, {
+        trans_log = {
             "id": f"trans_{secrets.token_hex(4)}",
-            "timestamp": "Just now",
+            "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
             "key_id": key_info.get("id"),
             "client_key": key_info.get("name", "Active Key"),
             "voice": f"Translate ({src_label}→{tgt_label})",
             "lang": result.get('target_language', 'en'),
             "characters": len(req.text),
+            "char_count": len(req.text),
             "latency_ms": int(result.get('processing_time_seconds', 0.2) * 1000),
+            "rtf": "text",
             "status": "200 OK"
-        })
+        }
+        AUDIT_LOGS.insert(0, trans_log)
         if len(AUDIT_LOGS) > 30:
             AUDIT_LOGS.pop()
+        db_add_audit_log(trans_log)
 
         return result
     except Exception as e:
@@ -1035,51 +1063,133 @@ async def translate_text_endpoint(req: TranslateRequest, request: Request):
 @app.get("/v1/user/usage")
 def get_user_usage(request: Request):
     """
-    Returns the caller's specific key usage, remaining quota, and their own request history.
-    Does NOT leak other users' logs or server hardware metrics.
+    Returns the caller's specific usage, remaining quota, and their own request history.
+    Supports both logged-in User session tokens (parshv_tok_...) and API Keys (parshv_live_...).
     """
-    auth_header = request.headers.get("Authorization", "")
-    token = None
+    global USERS, API_KEYS
+    USERS[:] = load_users()
+    API_KEYS[:] = load_api_keys()
+
+    auth_header = request.headers.get("Authorization", "").strip()
+    token = ""
     if auth_header.startswith("Bearer "):
-        token = auth_header.replace("Bearer ", "").strip()
+        token = auth_header.split("Bearer ", 1)[1].strip()
+    user_token = (
+        request.headers.get("X-User-Token", "").strip()
+        or request.cookies.get("parshv_session", "").strip()
+        or (token if token.startswith("parshv_tok_") else "")
+    )
 
-    matched_key = None
-    if token:
-        for k in API_KEYS:
-            if k["key"] == token or k["id"] == token:
-                matched_key = k
-                break
+    all_logs = []
+    try:
+        db_logs = db_get_audit_logs(50)
+        if db_logs:
+            all_logs = db_logs
+    except Exception:
+        pass
+    if not all_logs:
+        all_logs = AUDIT_LOGS
 
-    if not matched_key and API_KEYS:
-        matched_key = API_KEYS[0]
-
-    if not matched_key:
+    # 1. Check logged-in user session
+    if user_token:
+        matched_user = next((u for u in USERS if u.get("token") == user_token), None)
+        if not matched_user:
+            raise HTTPException(status_code=401, detail="Invalid or expired user session.")
+        user_keys = [k for k in API_KEYS if k.get("user_id") == matched_user["id"]]
+        if matched_user.get("role") == "admin":
+            user_logs = all_logs
+        else:
+            key_ids = {k["id"] for k in user_keys}
+            user_logs = [
+                log for log in all_logs
+                if log.get("key_id") == matched_user["id"] or log.get("key_id") in key_ids
+            ]
         return {
-            "key_name": "Default Developer Key",
-            "quota": 500000,
-            "used": 0,
-            "remaining": 500000,
-            "percent_used": 0.0,
-            "requests_count": 0,
-            "history": []
+            "user_id": matched_user["id"],
+            "name": matched_user["name"],
+            "email": matched_user["email"],
+            "role": matched_user.get("role", "user"),
+            "credits": matched_user.get("credits", 5000),
+            "remaining": matched_user.get("credits", 5000),
+            "keys_count": len(user_keys),
+            "requests_count": len(user_logs),
+            "history": user_logs[:25]
         }
 
-    user_logs = [
-        log for log in AUDIT_LOGS 
-        if log.get("key_id") == matched_key.get("id") or log.get("client_key") == matched_key.get("name")
-    ]
+    # 2. Check API Key token
+    if token:
+        matched_key = next((k for k in API_KEYS if k["key"] == token or k["id"] == token), None)
+        if matched_key:
+            user_logs = [
+                log for log in all_logs
+                if log.get("key_id") == matched_key.get("id") or log.get("client_key") == matched_key.get("name")
+            ]
+            return {
+                "key_id": matched_key.get("id"),
+                "key_name": matched_key.get("name"),
+                "key_prefix": matched_key.get("key_prefix", "parshv_live_..."),
+                "quota": matched_key.get("quota", 500000),
+                "used": matched_key.get("used", 0),
+                "remaining": max(0, matched_key.get("quota", 500000) - matched_key.get("used", 0)),
+                "percent_used": round((matched_key.get("used", 0) / max(1, matched_key.get("quota", 500000))) * 100, 1),
+                "requests_count": len(user_logs),
+                "history": user_logs[:25]
+            }
 
-    return {
-        "key_id": matched_key.get("id"),
-        "key_name": matched_key.get("name"),
-        "key_prefix": matched_key.get("key_prefix", "parshv_live_..."),
-        "quota": matched_key.get("quota", 500000),
-        "used": matched_key.get("used", 0),
-        "remaining": max(0, matched_key.get("quota", 500000) - matched_key.get("used", 0)),
-        "percent_used": round((matched_key.get("used", 0) / max(1, matched_key.get("quota", 500000))) * 100, 1),
-        "requests_count": len(user_logs),
-        "history": user_logs[:15]
+    raise HTTPException(status_code=401, detail="Authentication required to view usage statistics.")
+
+
+@app.get("/v1/user/keys")
+def get_user_keys(user: dict = Depends(get_current_user)):
+    """Returns API keys owned by the current user (or all keys if admin)."""
+    all_keys = load_api_keys()
+    if user.get("role") == "admin":
+        return {"keys": all_keys}
+    owned = [k for k in all_keys if k.get("user_id") == user["id"]]
+    return {"keys": owned}
+
+
+@app.post("/v1/user/keys")
+def create_user_key(req: CreateKeyRequest, user: dict = Depends(get_current_user)):
+    """Allows an authenticated user to create a developer API key scoped to their quota."""
+    global API_KEYS
+    API_KEYS = load_api_keys()
+    max_quota = user.get("credits", 5000) if user.get("role") != "admin" else req.quota
+    assigned_quota = min(max(1000, req.quota), max(1000, max_quota))
+    raw_token = f"parshv_live_{secrets.token_hex(16)}"
+    new_entry = {
+        "id": f"key_{secrets.token_hex(4)}",
+        "name": req.name.strip(),
+        "key": raw_token,
+        "key_prefix": f"{raw_token[:16]}...",
+        "created_at": datetime.now().strftime("%Y-%m-%d"),
+        "quota": assigned_quota,
+        "used": 0,
+        "status": "active",
+        "user_id": user["id"]
     }
+    API_KEYS.append(new_entry)
+    save_api_keys(API_KEYS)
+    return {"status": "success", "key": raw_token, "entry": new_entry}
+
+
+@app.delete("/v1/user/keys/{key_id}")
+def revoke_user_key(key_id: str, user: dict = Depends(get_current_user)):
+    """Allows a user to revoke their own API key (or any key if admin)."""
+    global API_KEYS
+    API_KEYS = load_api_keys()
+    for k in API_KEYS:
+        if k["id"] == key_id:
+            if user.get("role") != "admin" and k.get("user_id") != user["id"]:
+                raise HTTPException(status_code=403, detail="Forbidden: You can only revoke your own API keys.")
+            k["status"] = "revoked"
+            try:
+                db_revoke_api_key(key_id)
+            except Exception:
+                pass
+            save_api_keys(API_KEYS)
+            return {"status": "success", "message": f"Key {key_id} has been revoked."}
+    raise HTTPException(status_code=404, detail="Key not found")
 
 
 @app.post("/v1/user/topup")
@@ -1293,6 +1403,117 @@ def admin_approve_quota(request_id: str, grant_chars: Optional[int] = None, admi
     }
 
 
+@app.post("/v1/admin/quota-requests/{request_id}/reject")
+def admin_reject_quota(request_id: str, admin_user: dict = Depends(require_admin_auth)):
+    """Admin rejection endpoint: Marks a pending quota request as rejected."""
+    requests_list = load_quota_requests()
+    target_req = next((r for r in requests_list if r["id"] == request_id), None)
+    if not target_req:
+        raise HTTPException(status_code=404, detail="Quota request not found.")
+    if target_req.get("status") == "approved":
+        raise HTTPException(status_code=400, detail="Cannot reject an already approved request.")
+    target_req["status"] = "rejected"
+    save_quota_requests(requests_list)
+    return {"status": "success", "message": f"Request {request_id} marked as rejected.", "request": target_req}
+
+
+# =====================================================================
+# CONTACT & INQUIRY SYSTEM
+# =====================================================================
+class ContactInquiryRequest(BaseModel):
+    name: str = Field(..., min_length=2, max_length=100)
+    email: str = Field(..., min_length=3, max_length=150)
+    company: Optional[str] = ""
+    message: str = Field(..., min_length=5, max_length=3000)
+
+
+@app.post("/v1/contact")
+def submit_contact_inquiry(req: ContactInquiryRequest):
+    """Stores enterprise/general contact inquiries in Neon DB."""
+    inq = {
+        "id": f"inq_{secrets.token_hex(4)}",
+        "name": req.name.strip(),
+        "email": req.email.strip().lower(),
+        "company": (req.company or "").strip(),
+        "message": req.message.strip(),
+        "status": "new",
+        "created_at": datetime.now().strftime("%Y-%m-%d %H:%M")
+    }
+    db_save_contact_inquiry(inq)
+    try:
+        from mailer import send_email_async, ADMIN_NOTIFICATION_EMAIL, SMTP_USER
+        target = ADMIN_NOTIFICATION_EMAIL or SMTP_USER
+        if target:
+            send_email_async(
+                target,
+                f"[Parshv AI Contact] {inq['name']} ({inq['company'] or 'Individual'})",
+                f"<h3>New Contact Inquiry</h3><p><b>Name:</b> {inq['name']}</p><p><b>Email:</b> {inq['email']}</p><p><b>Company:</b> {inq['company']}</p><p><b>Message:</b><br>{inq['message']}</p>"
+            )
+    except Exception:
+        pass
+    return {"status": "success", "message": "Inquiry received! Our team will reach out shortly.", "id": inq["id"]}
+
+
+@app.get("/v1/admin/inquiries")
+def get_admin_inquiries(admin_user: dict = Depends(require_admin_auth)):
+    """Returns contact inquiries for admin review."""
+    return {"inquiries": db_get_contact_inquiries(50)}
+
+
+class AdminUserUpdateRequest(BaseModel):
+    role: Optional[str] = None
+    credits: Optional[int] = None
+
+
+@app.get("/v1/admin/users")
+def get_admin_users(admin_user: dict = Depends(require_admin_auth)):
+    """Lists registered users (without password hashes or secret tokens) for Admin management."""
+    all_users = load_users()
+    safe_users = [
+        {
+            "id": u.get("id"),
+            "name": u.get("name"),
+            "email": u.get("email"),
+            "role": u.get("role", "user"),
+            "credits": u.get("credits", 0),
+            "registered": u.get("registered", True),
+            "created_at": u.get("created_at")
+        }
+        for u in all_users
+    ]
+    return {"users": safe_users}
+
+
+@app.post("/v1/admin/users/{user_id}/update")
+def update_admin_user(user_id: str, req: AdminUserUpdateRequest, admin_user: dict = Depends(require_admin_auth)):
+    """Allows administrators to adjust user credits or role."""
+    global USERS
+    USERS = load_users()
+    target = next((u for u in USERS if u["id"] == user_id), None)
+    if not target:
+        raise HTTPException(status_code=404, detail="User not found.")
+    if req.role is not None:
+        if req.role not in ("user", "admin"):
+            raise HTTPException(status_code=400, detail="Role must be 'user' or 'admin'.")
+        target["role"] = req.role
+    if req.credits is not None:
+        if req.credits < 0:
+            raise HTTPException(status_code=400, detail="Credits cannot be negative.")
+        target["credits"] = int(req.credits)
+    save_users(USERS)
+    return {
+        "status": "success",
+        "message": f"Updated {target['email']} (role={target['role']}, credits={target['credits']:,}).",
+        "user": {
+            "id": target["id"],
+            "name": target["name"],
+            "email": target["email"],
+            "role": target["role"],
+            "credits": target["credits"]
+        }
+    }
+
+
 # =====================================================================
 # ADMIN & TELEMETRY APIS (STRICT RBAC ADMIN GATED)
 # =====================================================================
@@ -1307,12 +1528,13 @@ def get_telemetry(admin_user: dict = Depends(require_admin_auth)):
 
     avg_lat = int(sum(TELEMETRY["latencies"]) / max(1, len(TELEMETRY["latencies"])))
     uptime_sec = int(time.time() - SERVER_START_TIME)
+    gpu_label = torch.cuda.get_device_name(0) if torch.cuda.is_available() else (engine.device if HF_INFERENCE_URL else "CPU Mode")
 
     return {
         "hardware": {
             "device": engine.device.upper(),
             "cuda_available": torch.cuda.is_available(),
-            "gpu_name": torch.cuda.get_device_name(0) if torch.cuda.is_available() else "CPU Mode",
+            "gpu_name": gpu_label,
             "vram_used_gb": vram_used,
             "vram_total_gb": vram_total,
             "fp16_mode": engine.use_fp16
@@ -1400,7 +1622,7 @@ def get_lexicon_rules():
 
 
 @app.post("/v1/lexicon/add")
-def add_pronunciation_rule(req: LexiconRuleRequest):
+def add_pronunciation_rule(req: LexiconRuleRequest, admin_user: dict = Depends(require_admin_auth)):
     """Adds a custom pronunciation rule dynamically into the lexicon."""
     lexicon.add_word(req.word, req.pronunciation, req.language)
     return {
@@ -1410,7 +1632,7 @@ def add_pronunciation_rule(req: LexiconRuleRequest):
 
 
 @app.delete("/v1/lexicon/rules/{word}")
-def delete_pronunciation_rule(word: str):
+def delete_pronunciation_rule(word: str, admin_user: dict = Depends(require_admin_auth)):
     """Deletes a custom pronunciation rule from the lexicon."""
     deleted = False
     if hasattr(lexicon, "rules"):

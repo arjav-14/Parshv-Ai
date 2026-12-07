@@ -1,8 +1,9 @@
 import React from 'react'
 import { 
   Home, Play, Box, Mic, BarChart3, Key, Settings, Sparkles, 
-  ChevronDown, BookOpen, Layers, LogIn, LogOut, UserCheck
+  ChevronDown, BookOpen, Layers, LogIn, LogOut, UserCheck, ShieldCheck
 } from 'lucide-react'
+import { VOICES } from '../api.js'
 
 export default function Sidebar({ 
   activeTab, 
@@ -77,7 +78,7 @@ export default function Sidebar({
                 <span className="tracking-wide">{item.label}</span>
                 {item.id === 'voices' && (
                   <span className="ml-auto text-[10px] font-bold px-1.5 py-0.2 rounded-full bg-zinc-100 text-zinc-500">
-                    7
+                    {VOICES.length}
                   </span>
                 )}
               </button>

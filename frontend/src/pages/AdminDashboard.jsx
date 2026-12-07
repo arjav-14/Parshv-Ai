@@ -1,11 +1,12 @@
 import React, { useState, useEffect } from 'react'
 import { 
   ShieldCheck, CheckCircle2, Clock, Check, X, RefreshCw, Key, 
-  Cpu, Activity, HardDrive, User, Mail, Plus, AlertCircle, Trash2
+  Cpu, Activity, HardDrive, User, Mail, Plus, AlertCircle, Trash2,
+  Copy, Users, MessageSquare, Lock, Edit3
 } from 'lucide-react'
 import { getAuthHeaders } from '../api.js'
 
-export default function AdminDashboard() {
+export default function AdminDashboard({ currentUser, onOpenAuth }) {
   const [activeTab, setActiveTab] = useState('requests')
   const [quotaRequests, setQuotaRequests] = useState([])
   const [loadingRequests, setLoadingRequests] = useState(false)
@@ -17,23 +18,36 @@ export default function AdminDashboard() {
   const [loadingKeys, setLoadingKeys] = useState(false)
   const [newKeyName, setNewKeyName] = useState('')
   const [newKeyQuota, setNewKeyQuota] = useState(500000)
+  const [createdKeyToken, setCreatedKeyToken] = useState(null)
+  const [copiedKey, setCopiedKey] = useState(null)
 
   const [telemetry, setTelemetry] = useState(null)
   const [logs, setLogs] = useState([])
+  const [usersList, setUsersList] = useState([])
+  const [inquiries, setInquiries] = useState([])
+  const [editingCredits, setEditingCredits] = useState({})
+
+  const isAdmin = currentUser?.role === 'admin'
 
   useEffect(() => {
+    if (isAdmin) {
+      refreshAll()
+    }
+  }, [isAdmin])
+
+  function refreshAll() {
     fetchQuotaRequests()
     fetchKeys()
     fetchTelemetry()
     fetchLogs()
-  }, [])
+    fetchUsers()
+    fetchInquiries()
+  }
 
   async function fetchQuotaRequests() {
     setLoadingRequests(true)
     try {
-      const res = await fetch('/v1/admin/quota-requests', {
-        headers: getAuthHeaders()
-      })
+      const res = await fetch('/v1/admin/quota-requests', { headers: getAuthHeaders() })
       if (res.ok) {
         const data = await res.json()
         setQuotaRequests(data.requests || [])
@@ -49,7 +63,27 @@ export default function AdminDashboard() {
 
     try {
       const url = `/v1/admin/quota-requests/${requestId}/approve${grant ? `?grant_chars=${grant}` : ''}`
-      const res = await fetch(url, {
+      const res = await fetch(url, { method: 'POST', headers: getAuthHeaders() })
+      const data = await res.json()
+      if (res.ok) {
+        setApprovalMessage({ type: 'success', text: data.message })
+        fetchQuotaRequests()
+        fetchUsers()
+      } else {
+        setApprovalMessage({ type: 'error', text: data.detail || 'Failed to approve request' })
+      }
+    } catch (e) {
+      setApprovalMessage({ type: 'error', text: 'Network error approving request.' })
+    } finally {
+      setApprovingId(null)
+    }
+  }
+
+  async function handleReject(requestId) {
+    setApprovingId(requestId)
+    setApprovalMessage(null)
+    try {
+      const res = await fetch(`/v1/admin/quota-requests/${requestId}/reject`, {
         method: 'POST',
         headers: getAuthHeaders()
       })
@@ -58,10 +92,10 @@ export default function AdminDashboard() {
         setApprovalMessage({ type: 'success', text: data.message })
         fetchQuotaRequests()
       } else {
-        setApprovalMessage({ type: 'error', text: data.detail || 'Failed to approve request' })
+        setApprovalMessage({ type: 'error', text: data.detail || 'Failed to reject request' })
       }
     } catch (e) {
-      setApprovalMessage({ type: 'error', text: 'Network error approving request.' })
+      setApprovalMessage({ type: 'error', text: 'Network error rejecting request.' })
     } finally {
       setApprovingId(null)
     }
@@ -86,13 +120,12 @@ export default function AdminDashboard() {
     try {
       const res = await fetch('/v1/admin/keys', {
         method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          ...getAuthHeaders()
-        },
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
         body: JSON.stringify({ name: newKeyName, quota: Number(newKeyQuota) })
       })
       if (res.ok) {
+        const data = await res.json()
+        setCreatedKeyToken(data.key)
         setNewKeyName('')
         fetchKeys()
       }
@@ -130,6 +163,79 @@ export default function AdminDashboard() {
     } catch (_) {}
   }
 
+  async function fetchUsers() {
+    try {
+      const res = await fetch('/v1/admin/users', { headers: getAuthHeaders() })
+      if (res.ok) {
+        const data = await res.json()
+        setUsersList(data.users || [])
+      }
+    } catch (_) {}
+  }
+
+  async function fetchInquiries() {
+    try {
+      const res = await fetch('/v1/admin/inquiries', { headers: getAuthHeaders() })
+      if (res.ok) {
+        const data = await res.json()
+        setInquiries(data.inquiries || [])
+      }
+    } catch (_) {}
+  }
+
+  async function handleUpdateUser(userId, payload) {
+    setApprovalMessage(null)
+    try {
+      const res = await fetch(`/v1/admin/users/${userId}/update`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', ...getAuthHeaders() },
+        body: JSON.stringify(payload)
+      })
+      const data = await res.json()
+      if (res.ok) {
+        setApprovalMessage({ type: 'success', text: data.message })
+        fetchUsers()
+      } else {
+        setApprovalMessage({ type: 'error', text: data.detail || 'Update failed.' })
+      }
+    } catch (_) {
+      setApprovalMessage({ type: 'error', text: 'Network error updating user.' })
+    }
+  }
+
+  function copyText(val, id) {
+    navigator.clipboard.writeText(val)
+    setCopiedKey(id)
+    setTimeout(() => setCopiedKey(null), 2000)
+  }
+
+  if (!isAdmin) {
+    return (
+      <div className="max-w-xl mx-auto px-4 py-16 text-center">
+        <div className="p-8 rounded-3xl bg-white border border-zinc-200 shadow-sm">
+          <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 text-orange-600 flex items-center justify-center mx-auto mb-4">
+            <Lock className="w-6 h-6" />
+          </div>
+          <h2 className="text-xl font-black text-zinc-950 mb-2">Administrator Access Required</h2>
+          <p className="text-xs text-zinc-600 mb-6 leading-relaxed">
+            {currentUser
+              ? `Signed in as ${currentUser.email} (${currentUser.role}). Please sign in with an administrator account to access the Admin Console.`
+              : 'Please sign in with your administrator credentials to manage quota requests, users, API keys, and server telemetry.'}
+          </p>
+          {onOpenAuth && (
+            <button
+              type="button"
+              onClick={onOpenAuth}
+              className="px-6 py-2.5 rounded-xl text-xs font-bold btn-modern-primary shadow-xs cursor-pointer"
+            >
+              Sign In as Administrator
+            </button>
+          )}
+        </div>
+      </div>
+    )
+  }
+
   const pendingCount = quotaRequests.filter(r => r.status === 'pending').length
 
   return (
@@ -145,18 +251,13 @@ export default function AdminDashboard() {
             Administrator Console
           </h1>
           <p className="text-xs text-zinc-500 mt-1">
-            Review public beta applications, approve character allocations, monitor GPU telemetry, and manage live API credentials.
+            Review quota applications, manage registered users & credits, monitor GPU telemetry, and issue live API keys.
           </p>
         </div>
 
         <button
-          onClick={() => {
-            fetchQuotaRequests()
-            fetchKeys()
-            fetchTelemetry()
-            fetchLogs()
-          }}
-          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold btn-modern-secondary self-start sm:self-auto shadow-2xs"
+          onClick={refreshAll}
+          className="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl text-xs font-bold btn-modern-secondary self-start sm:self-auto shadow-2xs cursor-pointer"
         >
           <RefreshCw className="w-3.5 h-3.5 text-zinc-600" />
           <span>Refresh All</span>
@@ -180,7 +281,7 @@ export default function AdminDashboard() {
       <div className="flex items-center gap-2 border-b border-zinc-200 pb-3 mb-6 overflow-x-auto">
         <button
           onClick={() => setActiveTab('requests')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === 'requests'
               ? 'bg-orange-600 text-white shadow-xs'
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
@@ -196,45 +297,67 @@ export default function AdminDashboard() {
         </button>
 
         <button
+          onClick={() => setActiveTab('users')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+            activeTab === 'users'
+              ? 'bg-orange-600 text-white shadow-xs'
+              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+          }`}
+        >
+          <Users className="w-3.5 h-3.5" />
+          <span>Users & Credits ({usersList.length})</span>
+        </button>
+
+        <button
           onClick={() => setActiveTab('keys')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === 'keys'
               ? 'bg-orange-600 text-white shadow-xs'
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
           }`}
         >
           <Key className="w-3.5 h-3.5" />
-          <span>Developer API Keys ({keys.length})</span>
+          <span>API Keys ({keys.length})</span>
         </button>
 
         <button
           onClick={() => setActiveTab('telemetry')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === 'telemetry'
               ? 'bg-orange-600 text-white shadow-xs'
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
           }`}
         >
           <Cpu className="w-3.5 h-3.5" />
-          <span>GPU & Server Telemetry</span>
+          <span>GPU & Telemetry</span>
         </button>
 
         <button
           onClick={() => setActiveTab('logs')}
-          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap ${
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
             activeTab === 'logs'
               ? 'bg-orange-600 text-white shadow-xs'
               : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
           }`}
         >
           <Activity className="w-3.5 h-3.5" />
-          <span>Live Inference Logs ({logs.length})</span>
+          <span>Inference Logs ({logs.length})</span>
+        </button>
+
+        <button
+          onClick={() => setActiveTab('inquiries')}
+          className={`flex items-center gap-2 px-4 py-2 rounded-xl text-xs font-bold transition whitespace-nowrap cursor-pointer ${
+            activeTab === 'inquiries'
+              ? 'bg-orange-600 text-white shadow-xs'
+              : 'bg-zinc-100 text-zinc-600 hover:bg-zinc-200'
+          }`}
+        >
+          <MessageSquare className="w-3.5 h-3.5" />
+          <span>Inquiries ({inquiries.length})</span>
         </button>
       </div>
 
-      {/* ─────────────────────────────────────────────────────────────
-          TAB 1: QUOTA APPLICATIONS (PENDING / APPROVED)
-          ───────────────────────────────────────────────────────────── */}
+      {/* TAB 1: QUOTA APPLICATIONS */}
       {activeTab === 'requests' && (
         <div className="space-y-6">
           <div className="flex items-center justify-between">
@@ -256,6 +379,7 @@ export default function AdminDashboard() {
             <div className="space-y-3">
               {quotaRequests.map((req) => {
                 const isPending = req.status === 'pending'
+                const isRejected = req.status === 'rejected'
                 return (
                   <div 
                     key={req.id} 
@@ -268,9 +392,7 @@ export default function AdminDashboard() {
                         <span className="font-mono text-[11px] font-bold text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded-md">
                           {req.id}
                         </span>
-                        <span className="font-extrabold text-sm text-zinc-950">
-                          {req.name}
-                        </span>
+                        <span className="font-extrabold text-sm text-zinc-950">{req.name}</span>
                         <span className="text-xs text-zinc-500 flex items-center gap-1">
                           <Mail className="w-3 h-3 text-zinc-400" />
                           {req.email}
@@ -278,16 +400,16 @@ export default function AdminDashboard() {
                         <span className={`text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${
                           isPending 
                             ? 'bg-amber-100 text-amber-800 border border-amber-200'
+                            : isRejected
+                            ? 'bg-red-100 text-red-800 border border-red-200'
                             : 'bg-emerald-100 text-emerald-800 border border-emerald-200'
                         }`}>
-                          {isPending ? 'Pending Review' : 'Approved'}
+                          {isPending ? 'Pending Review' : isRejected ? 'Rejected' : 'Approved'}
                         </span>
                       </div>
 
                       <div className="text-xs text-zinc-700 flex flex-wrap items-center gap-3 pt-1">
-                        <div>
-                          <strong className="text-zinc-500">Use Case:</strong> {req.use_case}
-                        </div>
+                        <div><strong className="text-zinc-500">Use Case:</strong> {req.use_case}</div>
                         <div>
                           <strong className="text-zinc-500">Requested:</strong>{' '}
                           <span className="font-bold text-orange-600">{Number(req.requested_chars).toLocaleString()}</span> chars
@@ -298,9 +420,7 @@ export default function AdminDashboard() {
                             <span className="font-bold text-emerald-600">{Number(req.approved_amount).toLocaleString()}</span> chars
                           </div>
                         )}
-                        <div className="text-[11px] text-zinc-400">
-                          Submitted: {req.created_at}
-                        </div>
+                        <div className="text-[11px] text-zinc-400">Submitted: {req.created_at}</div>
                       </div>
 
                       {req.note && (
@@ -310,7 +430,6 @@ export default function AdminDashboard() {
                       )}
                     </div>
 
-                    {/* Action buttons */}
                     <div className="flex items-center gap-2 shrink-0">
                       {isPending ? (
                         <div className="flex items-center gap-2">
@@ -325,11 +444,23 @@ export default function AdminDashboard() {
                           <button
                             disabled={approvingId === req.id}
                             onClick={() => handleApprove(req.id)}
-                            className="px-4 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-xs disabled:opacity-50"
+                            className="px-3.5 py-2 rounded-xl text-xs font-bold bg-emerald-600 hover:bg-emerald-700 text-white transition flex items-center gap-1.5 shadow-xs disabled:opacity-50 cursor-pointer"
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
-                            <span>{approvingId === req.id ? 'Approving...' : 'Approve & Grant'}</span>
+                            <span>{approvingId === req.id ? 'Processing...' : 'Approve'}</span>
                           </button>
+                          <button
+                            disabled={approvingId === req.id}
+                            onClick={() => handleReject(req.id)}
+                            className="px-3 py-2 rounded-xl text-xs font-bold bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 transition cursor-pointer"
+                          >
+                            Reject
+                          </button>
+                        </div>
+                      ) : isRejected ? (
+                        <div className="inline-flex items-center gap-1 text-xs font-bold text-red-700 bg-red-50 px-3 py-1.5 rounded-xl border border-red-200">
+                          <X className="w-3.5 h-3.5" />
+                          <span>Rejected</span>
                         </div>
                       ) : (
                         <div className="inline-flex items-center gap-1 text-xs font-bold text-emerald-700 bg-emerald-50 px-3 py-1.5 rounded-xl border border-emerald-200">
@@ -346,9 +477,76 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          TAB 2: DEVELOPER API KEYS
-          ───────────────────────────────────────────────────────────── */}
+      {/* TAB 2: USERS & CREDITS */}
+      {activeTab === 'users' && (
+        <div className="bg-white rounded-2xl border border-zinc-200 shadow-2xs overflow-hidden">
+          <div className="px-6 py-4 border-b border-zinc-200 flex items-center justify-between">
+            <h3 className="font-bold text-sm text-zinc-950">Registered Platform Accounts (Neon PostgreSQL)</h3>
+            <span className="text-xs text-zinc-500">{usersList.length} accounts</span>
+          </div>
+          <div className="overflow-x-auto">
+            <table className="w-full text-left text-xs">
+              <thead className="bg-zinc-50 text-zinc-500 border-b border-zinc-200 font-semibold uppercase tracking-wider text-[10px]">
+                <tr>
+                  <th className="px-5 py-3">User</th>
+                  <th className="px-5 py-3">Email</th>
+                  <th className="px-5 py-3">Role</th>
+                  <th className="px-5 py-3">Credits Balance</th>
+                  <th className="px-5 py-3 text-right">Actions</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-zinc-100">
+                {usersList.map((u) => {
+                  const creditVal = editingCredits[u.id] !== undefined ? editingCredits[u.id] : u.credits
+                  return (
+                    <tr key={u.id} className="hover:bg-zinc-50/50">
+                      <td className="px-5 py-3.5 font-bold text-zinc-900">{u.name}</td>
+                      <td className="px-5 py-3.5 font-mono text-zinc-600">{u.email}</td>
+                      <td className="px-5 py-3.5">
+                        <span className={`px-2 py-0.5 rounded-full text-[10px] font-bold uppercase ${
+                          u.role === 'admin' ? 'bg-orange-100 text-orange-800 border border-orange-200' : 'bg-zinc-100 text-zinc-700'
+                        }`}>
+                          {u.role}
+                        </span>
+                      </td>
+                      <td className="px-5 py-3.5">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="number"
+                            value={creditVal}
+                            onChange={(e) => setEditingCredits({ ...editingCredits, [u.id]: e.target.value })}
+                            className="w-28 px-2.5 py-1 rounded-lg border border-zinc-200 bg-zinc-50 font-mono text-xs"
+                          />
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateUser(u.id, { credits: Number(creditVal) })}
+                            className="px-2.5 py-1 rounded-lg bg-zinc-900 hover:bg-black text-white font-bold text-[11px] cursor-pointer"
+                          >
+                            Save
+                          </button>
+                        </div>
+                      </td>
+                      <td className="px-5 py-3.5 text-right">
+                        {u.email !== currentUser?.email && (
+                          <button
+                            type="button"
+                            onClick={() => handleUpdateUser(u.id, { role: u.role === 'admin' ? 'user' : 'admin' })}
+                            className="px-2.5 py-1 rounded-lg btn-modern-secondary text-[11px] font-bold cursor-pointer"
+                          >
+                            {u.role === 'admin' ? 'Demote to User' : 'Make Admin'}
+                          </button>
+                        )}
+                      </td>
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* TAB 3: DEVELOPER API KEYS */}
       {activeTab === 'keys' && (
         <div className="space-y-6">
           <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
@@ -374,19 +572,38 @@ export default function AdminDashboard() {
               />
               <button
                 type="submit"
-                className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold btn-modern-primary flex items-center justify-center gap-1.5 shrink-0 shadow-xs"
+                className="w-full sm:w-auto px-4 py-2 rounded-xl text-xs font-bold btn-modern-primary flex items-center justify-center gap-1.5 shrink-0 shadow-xs cursor-pointer"
               >
                 <Plus className="w-3.5 h-3.5" />
                 <span>Issue Key</span>
               </button>
             </form>
+
+            {createdKeyToken && (
+              <div className="mt-4 p-4 rounded-xl bg-emerald-50 border border-emerald-200 text-xs">
+                <div className="flex items-center justify-between mb-1">
+                  <span className="font-bold text-emerald-900">Issued Secret Key:</span>
+                  <button
+                    type="button"
+                    onClick={() => copyText(createdKeyToken, 'new_admin_key')}
+                    className="px-2.5 py-1 rounded-lg bg-emerald-600 text-white font-bold text-[11px] flex items-center gap-1"
+                  >
+                    {copiedKey === 'new_admin_key' ? <Check className="w-3 h-3" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedKey === 'new_admin_key' ? 'Copied' : 'Copy'}</span>
+                  </button>
+                </div>
+                <div className="font-mono text-emerald-800 break-all bg-white/80 p-2 rounded border border-emerald-200">
+                  {createdKeyToken}
+                </div>
+              </div>
+            )}
           </div>
 
           <div className="space-y-3">
             {keys.map((k) => (
               <div key={k.id} className="p-4 rounded-2xl bg-white border border-zinc-200 shadow-2xs flex items-center justify-between gap-4">
                 <div className="min-w-0">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <span className="font-bold text-xs text-zinc-900">{k.name}</span>
                     <span className="font-mono text-[11px] text-zinc-500 bg-zinc-100 px-2 py-0.5 rounded">
                       {k.key_prefix || k.key?.slice(0, 16) + '...'}
@@ -404,41 +621,51 @@ export default function AdminDashboard() {
                   </div>
                 </div>
 
-                {k.status === 'active' && (
+                <div className="flex items-center gap-2">
                   <button
-                    onClick={() => handleRevokeKey(k.id)}
-                    className="p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 transition"
-                    title="Revoke Key"
+                    type="button"
+                    onClick={() => copyText(k.key, k.id)}
+                    className="px-2.5 py-1.5 rounded-lg bg-zinc-100 hover:bg-zinc-200 text-zinc-700 text-[11px] font-bold flex items-center gap-1 cursor-pointer"
                   >
-                    <Trash2 className="w-4 h-4" />
+                    {copiedKey === k.id ? <Check className="w-3 h-3 text-emerald-600" /> : <Copy className="w-3 h-3" />}
+                    <span>{copiedKey === k.id ? 'Copied' : 'Copy'}</span>
                   </button>
-                )}
+                  {k.status === 'active' && (
+                    <button
+                      onClick={() => handleRevokeKey(k.id)}
+                      className="p-2 rounded-xl text-zinc-400 hover:text-red-600 hover:bg-red-50 transition cursor-pointer"
+                      title="Revoke Key"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
+                </div>
               </div>
             ))}
           </div>
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          TAB 3: TELEMETRY & HARDWARE
-          ───────────────────────────────────────────────────────────── */}
+      {/* TAB 4: TELEMETRY & HARDWARE */}
       {activeTab === 'telemetry' && telemetry && (
         <div className="space-y-6">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
             <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
               <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Accelerator Device</span>
-              <div className="text-xl font-black text-zinc-950 mt-1">{telemetry.hardware?.gpu_name}</div>
+              <div className="text-lg font-black text-zinc-950 mt-1">{telemetry.hardware?.gpu_name}</div>
               <span className="text-xs text-emerald-600 font-bold mt-1 block">
                 Mode: {telemetry.hardware?.fp16_mode ? 'FP16 Half Precision' : 'FP32 Precision'}
               </span>
             </div>
 
             <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">GPU VRAM Allocated</span>
-              <div className="text-xl font-black text-orange-600 mt-1">
-                {telemetry.hardware?.vram_used_gb} GB / {telemetry.hardware?.vram_total_gb} GB
+              <span className="text-[10px] font-bold uppercase tracking-wider text-zinc-500">Inference Backend</span>
+              <div className="text-lg font-black text-orange-600 mt-1">
+                {telemetry.hardware?.cuda_available
+                  ? `${telemetry.hardware?.vram_used_gb} GB / ${telemetry.hardware?.vram_total_gb} GB`
+                  : `${telemetry.stats?.active_voices} Voices Ready`}
               </div>
-              <span className="text-xs text-zinc-500 mt-1 block">GTX 1650 Dedicated Framebuffer</span>
+              <span className="text-xs text-zinc-500 mt-1 block">{telemetry.hardware?.device}</span>
             </div>
 
             <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs">
@@ -478,14 +705,12 @@ export default function AdminDashboard() {
         </div>
       )}
 
-      {/* ─────────────────────────────────────────────────────────────
-          TAB 4: LIVE INFERENCE AUDIT LOGS
-          ───────────────────────────────────────────────────────────── */}
+      {/* TAB 5: LIVE INFERENCE AUDIT LOGS */}
       {activeTab === 'logs' && (
         <div className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs space-y-4">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-extrabold uppercase tracking-wider text-zinc-800">
-              Live TTS Inference Stream
+              Live Inference Audit Trail
             </h3>
             <span className="text-xs text-zinc-400">Latest {logs.length} transactions</span>
           </div>
@@ -501,18 +726,47 @@ export default function AdminDashboard() {
                       {log.timestamp || 'now'}
                     </span>
                     <span className="font-bold text-zinc-900">{log.voice || log.speaker || 'diya'}</span>
-                    <span className="text-zinc-500">({log.characters || log.char_count || 0} chars)</span>
+                    <span className="text-zinc-500">({log.characters ?? log.char_count ?? 0} chars)</span>
                   </div>
                   <div className="flex items-center gap-3">
-                    <span className="font-mono text-zinc-600">{log.latency_ms || log.latency || '310'} ms</span>
+                    <span className="font-mono text-zinc-600">{log.latency_ms ?? log.latency ?? '310'} ms</span>
                     <span className="font-bold text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded border border-emerald-200">
-                      200 OK
+                      {log.status || '200 OK'}
                     </span>
                   </div>
                 </div>
               ))
             )}
           </div>
+        </div>
+      )}
+
+      {/* TAB 6: CONTACT INQUIRIES */}
+      {activeTab === 'inquiries' && (
+        <div className="space-y-3">
+          {inquiries.length === 0 ? (
+            <div className="p-8 text-center bg-white border border-zinc-200 rounded-2xl text-xs text-zinc-500">
+              No contact inquiries submitted yet.
+            </div>
+          ) : (
+            inquiries.map((inq) => (
+              <div key={inq.id} className="p-5 rounded-2xl bg-white border border-zinc-200 shadow-2xs space-y-2">
+                <div className="flex items-center justify-between gap-2 flex-wrap">
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-sm text-zinc-950">{inq.name}</span>
+                    <span className="text-xs text-zinc-500 font-mono">{inq.email}</span>
+                    {inq.company && (
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-orange-50 text-orange-800 border border-orange-200">
+                        {inq.company}
+                      </span>
+                    )}
+                  </div>
+                  <span className="text-[11px] text-zinc-400">{inq.created_at}</span>
+                </div>
+                <p className="text-xs text-zinc-700 bg-zinc-50 p-3 rounded-xl border border-zinc-100">{inq.message}</p>
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>

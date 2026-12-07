@@ -64,9 +64,11 @@ def init_db():
                 quota BIGINT DEFAULT 500000,
                 used BIGINT DEFAULT 0,
                 status VARCHAR(32) DEFAULT 'active',
+                user_id VARCHAR(64),
                 created_at VARCHAR(64)
             );
         """)
+        cur.execute("ALTER TABLE api_keys ADD COLUMN IF NOT EXISTS user_id VARCHAR(64);")
 
         # 3. Quota Requests Table
         cur.execute("""
@@ -98,6 +100,19 @@ def init_db():
                 status VARCHAR(32),
                 timestamp VARCHAR(64),
                 ip VARCHAR(64)
+            );
+        """)
+
+        # 5. Contact Inquiries Table
+        cur.execute("""
+            CREATE TABLE IF NOT EXISTS contact_inquiries (
+                id VARCHAR(64) PRIMARY KEY,
+                name VARCHAR(255) NOT NULL,
+                email VARCHAR(255) NOT NULL,
+                company VARCHAR(255),
+                message TEXT NOT NULL,
+                status VARCHAR(32) DEFAULT 'new',
+                created_at VARCHAR(64)
             );
         """)
 
@@ -256,8 +271,10 @@ def db_save_user(user: dict):
         conn.commit()
         cur.close()
         conn.close()
+        return True
     except Exception as e:
         print(f"[db error] db_save_user: {e}")
+        return False
 
 
 def db_deduct_user_credits(user_id: str, amount: int) -> int:
@@ -314,13 +331,14 @@ def db_save_api_key(key_entry: dict):
         conn = get_connection()
         cur = conn.cursor()
         cur.execute("""
-            INSERT INTO api_keys (id, name, key, key_prefix, quota, used, status, created_at)
-            VALUES (%s, %s, %s, %s, %s, %s, %s, %s)
+            INSERT INTO api_keys (id, name, key, key_prefix, quota, used, status, user_id, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s)
             ON CONFLICT (id) DO UPDATE SET
                 name = EXCLUDED.name,
                 quota = EXCLUDED.quota,
                 used = EXCLUDED.used,
-                status = EXCLUDED.status;
+                status = EXCLUDED.status,
+                user_id = COALESCE(EXCLUDED.user_id, api_keys.user_id);
         """, (
             key_entry["id"],
             key_entry["name"],
@@ -329,13 +347,16 @@ def db_save_api_key(key_entry: dict):
             key_entry.get("quota", 500000),
             key_entry.get("used", 0),
             key_entry.get("status", "active"),
+            key_entry.get("user_id"),
             key_entry.get("created_at", datetime.now().strftime("%Y-%m-%d"))
         ))
         conn.commit()
         cur.close()
         conn.close()
+        return True
     except Exception as e:
         print(f"[db error] db_save_api_key: {e}")
+        return False
 
 
 def db_deduct_key_quota(key_id: str, char_count: int) -> dict:
@@ -422,6 +443,10 @@ def db_add_audit_log(log_entry: dict):
     try:
         conn = get_connection()
         cur = conn.cursor()
+        char_val = log_entry.get("char_count", log_entry.get("characters", 0))
+        ts_val = log_entry.get("timestamp")
+        if not ts_val or ts_val == "Just now":
+            ts_val = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
         cur.execute("""
             INSERT INTO audit_logs (log_id, client_key, key_id, voice, char_count, latency_ms, rtf, status, timestamp, ip)
             VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s);
@@ -430,11 +455,11 @@ def db_add_audit_log(log_entry: dict):
             log_entry.get("client_key"),
             log_entry.get("key_id"),
             log_entry.get("voice"),
-            log_entry.get("char_count", 0),
-            log_entry.get("latency_ms", 0),
-            log_entry.get("rtf", "1.0x"),
+            int(char_val or 0),
+            int(log_entry.get("latency_ms", 0) or 0),
+            str(log_entry.get("rtf", "1.0x")),
             log_entry.get("status", "200 OK"),
-            log_entry.get("timestamp", datetime.now().strftime("%Y-%m-%d %H:%M:%S")),
+            ts_val,
             log_entry.get("ip", "127.0.0.1")
         ))
         conn.commit()
@@ -449,10 +474,54 @@ def db_get_audit_logs(limit: int = 50) -> list:
         conn = get_connection()
         cur = conn.cursor(cursor_factory=RealDictCursor)
         cur.execute("SELECT * FROM audit_logs ORDER BY id DESC LIMIT %s;", (limit,))
-        rows = [dict(r) for r in cur.fetchall()]
+        rows = []
+        for r in cur.fetchall():
+            d = dict(r)
+            d["characters"] = d.get("char_count", 0)
+            d["id"] = d.get("log_id") or f"req_{d.get('id')}"
+            rows.append(d)
         cur.close()
         conn.close()
         return rows
     except Exception as e:
         print(f"[db error] db_get_audit_logs: {e}")
+        return []
+
+
+# ── CONTACT INQUIRIES API ────────────────────────────────────────────
+def db_save_contact_inquiry(entry: dict):
+    try:
+        conn = get_connection()
+        cur = conn.cursor()
+        cur.execute("""
+            INSERT INTO contact_inquiries (id, name, email, company, message, status, created_at)
+            VALUES (%s, %s, %s, %s, %s, %s, %s)
+            ON CONFLICT (id) DO NOTHING;
+        """, (
+            entry["id"],
+            entry["name"],
+            entry["email"].lower(),
+            entry.get("company", ""),
+            entry["message"],
+            entry.get("status", "new"),
+            entry.get("created_at", datetime.now().strftime("%Y-%m-%d %H:%M"))
+        ))
+        conn.commit()
+        cur.close()
+        conn.close()
+    except Exception as e:
+        print(f"[db error] db_save_contact_inquiry: {e}")
+
+
+def db_get_contact_inquiries(limit: int = 50) -> list:
+    try:
+        conn = get_connection()
+        cur = conn.cursor(cursor_factory=RealDictCursor)
+        cur.execute("SELECT * FROM contact_inquiries ORDER BY created_at DESC LIMIT %s;", (limit,))
+        rows = [dict(r) for r in cur.fetchall()]
+        cur.close()
+        conn.close()
+        return rows
+    except Exception as e:
+        print(f"[db error] db_get_contact_inquiries: {e}")
         return []

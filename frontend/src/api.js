@@ -14,7 +14,7 @@ export const VOICES = [
     persona: 'Warm Conversational',
     desc: 'Friendly, warm and natural Hindi female voice. Perfect for conversational chatbots, IVR and customer support.',
     tags: ['Conversational', 'Hindi', 'Female'],
-    sampleUrl: '/samples/sample_diya.wav',
+    sampleUrl: '/static/samples/sample_diya.wav',
   },
   {
     id: 'tara',
@@ -26,7 +26,7 @@ export const VOICES = [
     persona: 'Corporate Broadcast',
     desc: 'Authoritative, broadcast-quality Indian English female voice. Crisp phonetics, ideal for executive updates and narrations.',
     tags: ['Broadcast', 'English', 'Female'],
-    sampleUrl: '/samples/sample_tara.wav',
+    sampleUrl: '/static/samples/sample_tara.wav',
   },
   {
     id: 'siya',
@@ -38,7 +38,7 @@ export const VOICES = [
     persona: 'Empathetic Concierge',
     desc: 'Authentic native Marathi female with natural inflection, warm tone and clean conjunct consonants.',
     tags: ['Conversational', 'Marathi', 'Female'],
-    sampleUrl: '/samples/sample_siya.wav',
+    sampleUrl: '/static/samples/sample_siya.wav',
   },
   {
     id: 'anvi',
@@ -50,7 +50,7 @@ export const VOICES = [
     persona: 'Melodic Storyteller',
     desc: 'Expressive Hindi storyteller voice with gentle breath control, great for audiobooks and educational content.',
     tags: ['Storytelling', 'Hindi', 'Female'],
-    sampleUrl: '/samples/sample_anvi.wav',
+    sampleUrl: '/static/samples/sample_anvi.wav',
   },
   {
     id: 'meera',
@@ -62,7 +62,7 @@ export const VOICES = [
     persona: 'Youthful Podcast Host',
     desc: 'Bright, modern, and engaging Hindi female voice with crystal-clear diction for reels, podcasts, and casual storytelling.',
     tags: ['Podcast', 'Hindi', 'Female', 'New'],
-    sampleUrl: '/samples/sample_meera.wav',
+    sampleUrl: '/static/samples/sample_meera.wav',
   },
   {
     id: 'karan',
@@ -74,7 +74,7 @@ export const VOICES = [
     persona: 'Warm Storyteller',
     desc: 'Deep, rich Hindi male narrator voice with balanced dynamic intonation for long-form podcasts and media.',
     tags: ['Narration', 'Hindi', 'Male'],
-    sampleUrl: '/samples/sample_karan.wav',
+    sampleUrl: '/static/samples/sample_karan.wav',
   },
   {
     id: 'kabir',
@@ -86,7 +86,7 @@ export const VOICES = [
     persona: 'Cinematic Narrator',
     desc: 'Resonant, deep baritone with gravitas and measured cadence, built for documentaries, dramatic audiobooks, and storytelling.',
     tags: ['Cinematic', 'Hindi', 'Male', 'New'],
-    sampleUrl: '/samples/sample_kabir.wav',
+    sampleUrl: '/static/samples/sample_kabir.wav',
   },
   {
     id: 'daksh',
@@ -98,7 +98,7 @@ export const VOICES = [
     persona: 'Punchy Commercial',
     desc: 'High-energy, assertive Hindi male delivery with sharp attack and forward vocal projection for ads and IVR.',
     tags: ['IVR / Ads', 'Hindi', 'Male'],
-    sampleUrl: '/samples/sample_daksh.wav',
+    sampleUrl: '/static/samples/sample_daksh.wav',
   },
   {
     id: 'reyansh',
@@ -110,7 +110,7 @@ export const VOICES = [
     persona: 'Executive Leader',
     desc: 'Smooth, polished Indian English male voice for corporate explainers, keynote presentations and product demos.',
     tags: ['Corporate', 'English', 'Male'],
-    sampleUrl: '/samples/sample_reyansh.wav',
+    sampleUrl: '/static/samples/sample_reyansh.wav',
   },
 ]
 
@@ -269,6 +269,8 @@ export async function synthesizeSpeech({ text, voice, language, emotion, speed }
   const rtf = res.headers.get('X-Real-Time-Factor') || '23.2'
   const duration = Number(res.headers.get('X-Audio-Duration')) || 0
   const voiceId = res.headers.get('X-Voice-Id') || voice
+  const quotaHeader = res.headers.get('X-Quota-Remaining')
+  const quotaRemaining = quotaHeader !== null && quotaHeader !== '' ? Number(quotaHeader) : null
 
   const audioBlob = await res.blob()
   const audioUrl = URL.createObjectURL(audioBlob)
@@ -280,5 +282,6 @@ export async function synthesizeSpeech({ text, voice, language, emotion, speed }
     rtf,
     duration,
     voiceId,
+    quotaRemaining,
   }
 }

@@ -1,16 +1,37 @@
-import React from 'react'
-import { Volume2, Sparkles, ArrowRight, Play } from 'lucide-react'
+import React, { useState, useRef } from 'react'
+import { Volume2, Sparkles, ArrowRight, Play, Pause } from 'lucide-react'
 import { VOICES } from '../api.js'
 
 export default function VoicesPage({ selectedVoice, setSelectedVoice, setActivePage }) {
+  const [playingId, setPlayingId] = useState(null)
+  const audioRef = useRef(null)
+
+  function togglePreview(v, e) {
+    if (e) e.stopPropagation()
+    if (audioRef.current) {
+      audioRef.current.pause()
+      audioRef.current = null
+    }
+    if (playingId === v.id) {
+      setPlayingId(null)
+      return
+    }
+    setPlayingId(v.id)
+    const audio = new Audio(v.sampleUrl || `/static/samples/sample_${v.id}.wav`)
+    audioRef.current = audio
+    audio.onended = () => setPlayingId(null)
+    audio.onerror = () => setPlayingId(null)
+    audio.play().catch(() => setPlayingId(null))
+  }
+
   return (
     <div className="max-w-7xl mx-auto px-4 sm:px-6 py-14">
       <div className="flex flex-col sm:flex-row sm:items-end justify-between mb-12 gap-4">
         <div>
           <span className="text-xs font-bold uppercase tracking-widest text-orange-600">Voice Catalog</span>
-          <h1 className="text-3xl sm:text-4xl font-black text-zinc-950 mt-1.5 tracking-tight">7 Production-Ready Personas</h1>
+          <h1 className="text-3xl sm:text-4xl font-black text-zinc-950 mt-1.5 tracking-tight">{VOICES.length} Production-Ready Personas</h1>
           <p className="text-zinc-600 text-sm mt-2 max-w-xl">
-            Each voice is trained for a specific emotional profile, from broadcast authoritative news to casual conversational customer care.
+            Each voice is tuned for a distinct expressive profile, from broadcast authoritative news to warm storytelling and casual conversational customer care.
           </p>
         </div>
 
@@ -61,16 +82,26 @@ export default function VoicesPage({ selectedVoice, setSelectedVoice, setActiveP
               </div>
             </div>
 
-            <button
-              onClick={() => {
-                setSelectedVoice(v.id)
-                setActivePage('playground')
-              }}
-              className="w-full py-2.5 rounded-xl text-xs font-bold btn-modern-secondary flex items-center justify-center gap-2 group"
-            >
-              <Play className="w-3.5 h-3.5 text-orange-600 fill-orange-600 group-hover:scale-110 transition-transform" />
-              <span>Test {v.name} in Studio</span>
-            </button>
+            <div className="flex items-center gap-2">
+              <button
+                type="button"
+                onClick={(e) => togglePreview(v, e)}
+                className="px-3.5 py-2.5 rounded-xl text-xs font-bold bg-orange-50 hover:bg-orange-100 text-orange-700 border border-orange-200 flex items-center gap-1.5 transition shrink-0"
+              >
+                {playingId === v.id ? <Pause className="w-3.5 h-3.5" /> : <Play className="w-3.5 h-3.5 fill-current" />}
+                <span>{playingId === v.id ? 'Stop' : 'Sample'}</span>
+              </button>
+              <button
+                onClick={() => {
+                  setSelectedVoice(v.id)
+                  setActivePage('playground')
+                }}
+                className="flex-1 py-2.5 rounded-xl text-xs font-bold btn-modern-secondary flex items-center justify-center gap-2 group"
+              >
+                <Volume2 className="w-3.5 h-3.5 text-orange-600 group-hover:scale-110 transition-transform" />
+                <span>Use in Studio</span>
+              </button>
+            </div>
           </div>
         ))}
       </div>

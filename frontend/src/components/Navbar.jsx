@@ -1,5 +1,6 @@
 import React, { useState } from 'react'
 import { Sparkles, Activity, FileText, ExternalLink, Menu, X, ArrowUpRight, Zap, ShieldCheck } from 'lucide-react'
+import { VOICES } from '../api.js'
 
 export default function Navbar({ activePage, setActivePage, serverStatus, credits, onOpenTopup, currentUser, onOpenAuth, onLogout }) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
@@ -9,7 +10,7 @@ export default function Navbar({ activePage, setActivePage, serverStatus, credit
     { id: 'home', label: 'Home' },
     { id: 'products', label: 'Products' },
     { id: 'models', label: 'Models' },
-    { id: 'voices', label: 'Voices (7)' },
+    { id: 'voices', label: `Voices (${VOICES.length})` },
     { id: 'playground', label: 'Playground' },
     { id: 'docs', label: 'Developers' },
     { id: 'request-quota', label: 'Request Quota' },
@@ -162,17 +163,51 @@ export default function Navbar({ activePage, setActivePage, serverStatus, credit
               {item.label}
             </button>
           ))}
-          <div className="pt-3 mt-2 border-t border-zinc-100 flex items-center justify-between">
+          <div className="pt-3 mt-2 border-t border-zinc-100 flex items-center justify-between gap-2 flex-wrap">
             <span className="text-xs text-zinc-500 font-medium">Quota: {Math.round(credits || 0).toLocaleString()} chars</span>
-            <button
-              onClick={() => {
-                setActivePage('playground')
-                setMobileMenuOpen(false)
-              }}
-              className="px-4 py-2 rounded-xl text-xs font-bold btn-modern-primary"
-            >
-              Get started
-            </button>
+            <div className="flex items-center gap-2">
+              {currentUser?.role === 'admin' && (
+                <button
+                  onClick={() => {
+                    setActivePage('admin')
+                    setMobileMenuOpen(false)
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-orange-50 border border-orange-200 text-orange-900"
+                >
+                  Admin
+                </button>
+              )}
+              {currentUser ? (
+                <button
+                  onClick={() => {
+                    onLogout()
+                    setMobileMenuOpen(false)
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-bold bg-zinc-100 text-zinc-700"
+                >
+                  Sign Out
+                </button>
+              ) : (
+                <button
+                  onClick={() => {
+                    onOpenAuth && onOpenAuth()
+                    setMobileMenuOpen(false)
+                  }}
+                  className="px-3 py-2 rounded-xl text-xs font-bold border border-zinc-200 text-zinc-800"
+                >
+                  Sign In
+                </button>
+              )}
+              <button
+                onClick={() => {
+                  setActivePage('playground')
+                  setMobileMenuOpen(false)
+                }}
+                className="px-4 py-2 rounded-xl text-xs font-bold btn-modern-primary"
+              >
+                Get started
+              </button>
+            </div>
           </div>
         </div>
       )}

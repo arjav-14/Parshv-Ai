@@ -23,6 +23,7 @@ output/
 dataset/
 sarvam_samples/
 *.wav
+!static/samples/*.wav
 *.mp3
 
 # Local Environment Secrets

@@ -67,7 +67,10 @@ export default function HomePage({ setActivePage, setSelectedVoice }) {
 
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
             
-            <div className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+            <div 
+              onClick={() => setActivePage('voices')}
+              className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between cursor-pointer"
+            >
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 mb-5 shadow-2xs">
                   <Globe className="w-6 h-6" />
@@ -83,7 +86,10 @@ export default function HomePage({ setActivePage, setSelectedVoice }) {
               </div>
             </div>
 
-            <div className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+            <div 
+              onClick={() => setActivePage('docs')}
+              className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between cursor-pointer"
+            >
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 mb-5 shadow-2xs">
                   <Zap className="w-6 h-6" />
@@ -99,7 +105,10 @@ export default function HomePage({ setActivePage, setSelectedVoice }) {
               </div>
             </div>
 
-            <div className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between">
+            <div 
+              onClick={() => setActivePage('models')}
+              className="p-7 rounded-3xl bg-white border border-zinc-200/80 shadow-[0_4px_20px_rgb(0,0,0,0.03)] hover:shadow-lg hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between cursor-pointer"
+            >
               <div>
                 <div className="w-12 h-12 rounded-2xl bg-orange-50 border border-orange-200 flex items-center justify-center text-orange-600 mb-5 shadow-2xs">
                   <Sparkles className="w-6 h-6" />
@@ -110,7 +119,7 @@ export default function HomePage({ setActivePage, setSelectedVoice }) {
                 </p>
               </div>
               <div className="mt-6 pt-4 border-t border-zinc-100 flex items-center gap-2 text-xs font-bold text-orange-600">
-                <span>See Verbalizer Rules</span>
+                <span>See Architecture & Benchmarks</span>
                 <ArrowRight className="w-3.5 h-3.5" />
               </div>
             </div>

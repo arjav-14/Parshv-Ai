@@ -4,12 +4,13 @@ import {
   ChevronDown, Check, Globe, Sliders, RefreshCw, Layers,
   Mic, ArrowRight, X, ExternalLink
 } from 'lucide-react'
-import { VOICES, SAMPLES, synthesizeSpeech } from '../api.js'
+import { VOICES, SAMPLES, EMOTIONS, synthesizeSpeech } from '../api.js'
 import AudioPlayer from './AudioPlayer.jsx'
 
-export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPage, currentUser, onOpenAuth }) {
+export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPage, currentUser, onOpenAuth, onCreditsUpdate, onOpenTopup }) {
   const [activeMode, setActiveMode] = useState('tts') // 'tts' | 'cloning' | 'conversion'
   const [language, setLanguage] = useState('hi')
+  const [emotion, setEmotion] = useState('')
   const [speed, setSpeed] = useState(1.0)
   const [text, setText] = useState(SAMPLES.hi)
   const [loading, setLoading] = useState(false)
@@ -91,9 +92,9 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
       lang: 'mr'
     },
     {
-      title: 'Have a great day!',
-      text: 'धन्यवाद! आपका दिन बहुत शुभ, सफल और मंगलमय हो।',
-      voice: 'anvi',
+      title: 'Hindi Story (Meera)',
+      text: 'एक छोटे से गाँव में, एक नन्हीं चिड़िया रोज़ सुबह सूरज से पहले उठकर सबको जगाती थी।',
+      voice: 'meera',
       lang: 'hi'
     }
   ]
@@ -115,7 +116,7 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
 
     setPreviewingVoiceId(voice.id)
 
-    const audioUrl = voice.sampleUrl || `/samples/sample_${voice.id}.wav`
+    const audioUrl = voice.sampleUrl || `/static/samples/sample_${voice.id}.wav`
     const audio = new Audio(audioUrl)
     previewAudioRef.current = audio
 
@@ -154,9 +155,13 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
         text,
         voice: selectedVoice,
         language: language || null,
+        emotion: emotion || null,
         speed: Number(speed),
       })
       setAudioResult(result)
+      if (onCreditsUpdate && result.quotaRemaining !== null && !isNaN(result.quotaRemaining)) {
+        onCreditsUpdate(result.quotaRemaining)
+      }
       
       // Auto-scroll to ensure output player is clearly visible
       setTimeout(() => {
@@ -179,7 +184,7 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
     }
     window.addEventListener('keydown', handleKeyDown)
     return () => window.removeEventListener('keydown', handleKeyDown)
-  }, [text, selectedVoice, language, speed])
+  }, [text, selectedVoice, language, emotion, speed, currentUser])
 
   return (
     <div className="max-w-6xl mx-auto px-4 sm:px-8 py-8 selection:bg-orange-100 selection:text-orange-900">
@@ -436,6 +441,31 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
                   </div>
                 </div>
 
+                {/* Emotion Tone Pills */}
+                <div>
+                  <label className="block text-xs font-bold text-zinc-700 mb-1.5">Emotion & Prosody</label>
+                  <div className="flex flex-wrap gap-1.5">
+                    {EMOTIONS.map((em) => {
+                      const active = emotion === em.id
+                      return (
+                        <button
+                          key={em.id || 'neutral'}
+                          type="button"
+                          title={em.desc}
+                          onClick={() => setEmotion(em.id)}
+                          className={`px-2.5 py-1 rounded-lg text-[11px] font-bold transition border cursor-pointer ${
+                            active
+                              ? 'bg-orange-600 text-white border-orange-600 shadow-2xs'
+                              : 'bg-zinc-50 hover:bg-zinc-100 text-zinc-700 border-zinc-200'
+                          }`}
+                        >
+                          {em.emoji} {em.label}
+                        </button>
+                      )
+                    })}
+                  </div>
+                </div>
+
                 {/* Speed Slider */}
                 <div>
                   <div className="flex items-center justify-between text-xs font-bold text-zinc-700 mb-1.5">
@@ -521,26 +551,34 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
           </div>
         )}
 
-        {/* Tab 2: Voice Cloning (Beta info card) */}
+        {/* Tab 2: Voice Cloning (Enterprise Request) */}
         {activeMode === 'cloning' && (
           <div className="p-8 text-center max-w-lg mx-auto">
             <div className="w-14 h-14 rounded-2xl bg-orange-100 text-orange-600 flex items-center justify-center mx-auto mb-4">
               <Mic className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold text-zinc-950 mb-2">Zero-Shot Indic Voice Cloning</h3>
+            <h3 className="text-lg font-bold text-zinc-950 mb-2">Custom Indic Brand Voice Cloning</h3>
             <p className="text-xs text-zinc-600 leading-relaxed mb-6">
-              Clone any brand voice or celebrity speaker with just 30 seconds of reference WAV audio. Parshv adapts duration, pitch and accent contours to match native Hindi, Marathi and Indian English intonation.
+              Clone a dedicated brand speaker with 30 seconds of clean 24 kHz studio reference audio. Parshv extracts a 256-dimensional latent style vector tuned for native Hindi, Marathi, and Indian English.
             </p>
-            <div className="p-4 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 mb-4 text-xs text-zinc-500">
-              Drag & drop clean reference audio (WAV, 24 kHz recommended) or click to browse
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {onOpenTopup && (
+                <button
+                  type="button"
+                  onClick={onOpenTopup}
+                  className="btn-modern-primary px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Request Custom Voice Access
+                </button>
+              )}
+              <button 
+                type="button" 
+                onClick={() => setActiveMode('tts')}
+                className="btn-modern-secondary px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Back to Text to Speech
+              </button>
             </div>
-            <button 
-              type="button" 
-              onClick={() => setActiveMode('tts')}
-              className="btn-modern-primary px-6 py-2 rounded-xl text-xs font-bold cursor-pointer"
-            >
-              Back to Text to Speech
-            </button>
           </div>
         )}
 
@@ -550,17 +588,28 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
             <div className="w-14 h-14 rounded-2xl bg-amber-100 text-amber-700 flex items-center justify-center mx-auto mb-4">
               <RefreshCw className="w-7 h-7" />
             </div>
-            <h3 className="text-lg font-bold text-zinc-950 mb-2">Speech-to-Speech Voice Conversion</h3>
+            <h3 className="text-lg font-bold text-zinc-950 mb-2">Multi-Persona Voice Switching</h3>
             <p className="text-xs text-zinc-600 leading-relaxed mb-6">
-              Convert your source voice recording into any of our 7 native Parshv personas while preserving original emotional dynamics and rhythm.
+              Switch instantaneously between any of our {VOICES.length} native Parshv personas while preserving original emotional dynamics and 24 kHz studio clarity.
             </p>
-            <button 
-              type="button" 
-              onClick={() => setActiveMode('tts')}
-              className="btn-modern-primary px-6 py-2 rounded-xl text-xs font-bold cursor-pointer"
-            >
-              Back to Text to Speech
-            </button>
+            <div className="flex flex-wrap items-center justify-center gap-3">
+              {onOpenVoicesPage && (
+                <button
+                  type="button"
+                  onClick={onOpenVoicesPage}
+                  className="btn-modern-primary px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+                >
+                  Browse All {VOICES.length} Voices
+                </button>
+              )}
+              <button 
+                type="button" 
+                onClick={() => setActiveMode('tts')}
+                className="btn-modern-secondary px-5 py-2.5 rounded-xl text-xs font-bold cursor-pointer"
+              >
+                Back to Text to Speech
+              </button>
+            </div>
           </div>
         )}
 
@@ -635,7 +684,7 @@ export default function Studio({ selectedVoice, setSelectedVoice, onOpenVoicesPa
             <div className="flex items-center justify-between pb-4 mb-4 border-b border-zinc-100">
               <div>
                 <h3 className="text-base font-black text-zinc-950">Select Voice Persona</h3>
-                <p className="text-xs text-zinc-500">7 Native 24 kHz Neural Voice Checkpoints</p>
+                <p className="text-xs text-zinc-500">{VOICES.length} Native 24 kHz Neural Voice Checkpoints</p>
               </div>
               <button
                 type="button"
